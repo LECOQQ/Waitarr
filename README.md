@@ -1,8 +1,8 @@
-# 🐢 Waitarr
-
 <p align="center">
   <img src="docs/assets/waitarr-logo.png" alt="Waitarr logo: a cartoon turtle in a cinema armchair with popcorn, in front of a play button" width="200">
 </p>
+
+<h1 align="center">Waitarr</h1>
 
 <p align="center">
   <a href="https://github.com/LECOQQ/Waitarr/actions/workflows/ci.yml"><img src="https://github.com/LECOQQ/Waitarr/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
