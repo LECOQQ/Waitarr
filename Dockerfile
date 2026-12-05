@@ -4,7 +4,7 @@
 #
 # Renovate keeps the digest current; the tag says what it is. The Python
 # version moves with the integration and publish jobs (renovate.json).
-ARG PYTHON_IMAGE=python:3.15-slim@sha256:63bb298d2b7b88f176f51b5189f54ce6535c997682ea70885d2132f5d473a8a5
+ARG PYTHON_IMAGE=python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
 
 FROM ${PYTHON_IMAGE} AS builder
 
