@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.1](https://github.com/LECOQQ/Waitarr/compare/v0.3.0...v0.3.1) (2026-12-05)
+
+
+### Documentation
+
+* **architecture:** draw the hexagon and the state machine in Mermaid ([6c91e3a](https://github.com/LECOQQ/Waitarr/commit/6c91e3a8b4a2e598764e335a6929174511e20c51))
+* **readme:** centre the project name under the logo ([3eb12aa](https://github.com/LECOQQ/Waitarr/commit/3eb12aa9348e6a7faa0b0bbe3304949161ed7e1d))
+
 ## [0.3.0](https://github.com/LECOQQ/Waitarr/compare/v0.2.0...v0.3.0) (2026-11-27)
 
 
