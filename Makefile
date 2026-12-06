@@ -13,7 +13,7 @@ PY_PATHS := scripts src tests
 IMAGE ?= waitarr:local
 PLATFORMS ?= linux/amd64,linux/arm64
 
-.PHONY: help doctor info install hooks-install sync run format lint test \
+.PHONY: help doctor info install hooks-install sync run format format-check typecheck lint test \
 	test-docker check check-fast check-version check-docs check-ai secrets sast \
 	deps-audit vulns social-preview build check-dist check-image image image-multiarch ci \
 	ci-entrypoint clean
@@ -73,10 +73,14 @@ format: ## qa: Format and fix Python files
 	@$(PY) ruff check --fix $(PY_PATHS)
 	@$(PY) black $(PY_PATHS)
 
-lint: ## qa: Check style and types without modifying files
-	@$(PY) ruff check --no-fix $(PY_PATHS)
+format-check: ## qa: Check Python formatting without modifying files
 	@$(PY) black --check $(PY_PATHS)
+
+typecheck: ## qa: Run static Python type checking
 	@$(PY) pyright
+
+lint: format-check typecheck ## qa: Check style and types without modifying files
+	@$(PY) ruff check --no-fix $(PY_PATHS)
 
 test: ## qa: Run the unit suite (no network; the gitleaks rule test uses Docker unless gitleaks is installed)
 	@$(PY) pytest -m "not docker and not image and not network and not live"
