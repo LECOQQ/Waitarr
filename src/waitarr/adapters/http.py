@@ -38,6 +38,9 @@ _WEBHOOK_MIN_INTERVAL = 5.0
 # The server thread wakes this often when nothing arrives: `stop` does not
 # wait for it, it wakes the thread itself.
 _IDLE_WAKEUP = 1.0
+# A connection that stays silent this long is closed, so it cannot hold a
+# thread forever.
+_REQUEST_TIMEOUT = 10.0
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -204,6 +207,8 @@ class HttpSurface:
         surface = self
 
         class Handler(BaseHTTPRequestHandler):
+            timeout = _REQUEST_TIMEOUT
+
             def version_string(self) -> str:
                 # No version of Waitarr or of Python for a passer-by.
                 return "Waitarr"

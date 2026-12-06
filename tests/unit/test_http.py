@@ -1,3 +1,4 @@
+import socket
 from dataclasses import replace
 from datetime import timedelta
 
@@ -203,6 +204,14 @@ def test_the_server_header_names_no_version(make_rig):
     server = make_rig().health().headers["Server"]
     assert __version__ not in server
     assert "Python" not in server
+
+
+def test_a_silent_connection_is_closed_by_the_server(make_rig, monkeypatch):
+    monkeypatch.setattr("waitarr.adapters.http._REQUEST_TIMEOUT", 0.2)
+    rig = make_rig()
+    with socket.create_connection(("127.0.0.1", rig.surface.port)) as silent:
+        silent.settimeout(3)
+        assert silent.recv(1) == b""
 
 
 @pytest.mark.parametrize("length", ["abc", "-5"])
