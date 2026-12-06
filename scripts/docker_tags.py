@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+LS_REMOTE_TIMEOUT = 120
 
 # Deliberately strict: `v1.2.3` and nothing else. A prerelease, a build
 # metadata suffix or a two-component tag is not a stable release.
@@ -115,8 +116,13 @@ def discover_tags(remote: str) -> list[str]:
             capture_output=True,
             text=True,
             check=False,
-            timeout=120,
+            timeout=LS_REMOTE_TIMEOUT,
         )
+    except subprocess.TimeoutExpired as error:
+        raise DockerTagError(
+            f"git ls-remote {remote} did not answer within "
+            f"{LS_REMOTE_TIMEOUT}s; check the network and retry."
+        ) from error
     except OSError as error:
         raise DockerTagError(f"Could not run git: {error}") from error
 
