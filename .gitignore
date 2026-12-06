@@ -28,3 +28,9 @@ build/
 *.egg-info/
 .sync-stamp
 .osv/
+.harness
+.worktrees/
+.copier-answers.yml
+.codex/
+.opencode/
+.cursorignore
