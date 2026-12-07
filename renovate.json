@@ -20,13 +20,13 @@
       "enabled": false
     },
     {
-      "description": "One Python for the image, the integration job and the publish job: a version or digest update moves all three in one PR. The check matrix (3.12 to 3.15) is not read by Renovate and moves by hand.",
+      "description": "One Python for the image and .python-version, which the integration and publish jobs read: a version or digest update moves both in one PR, so `make check-versions` stays green. The check matrix (3.12 to 3.15) is not read by Renovate and moves by hand.",
       "matchDepNames": [
         "python"
       ],
       "matchManagers": [
         "dockerfile",
-        "github-actions"
+        "pyenv"
       ],
       "groupName": "Python runtime",
       "groupSlug": "python-runtime",
@@ -46,6 +46,18 @@
     }
   ],
   "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The Poetry version pinned in .poetry-version, read by the CI and the image",
+      "managerFilePatterns": [
+        "/(^|/)\\.poetry-version$/"
+      ],
+      "matchStrings": [
+        "(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "datasourceTemplate": "pypi",
+      "depNameTemplate": "poetry"
+    },
     {
       "customType": "regex",
       "description": "Opengrep is pinned in the scan script and its signature verified by cosign",

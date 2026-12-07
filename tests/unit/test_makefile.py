@@ -105,3 +105,90 @@ def test_the_bytecode_check_counts_compiled_modules_and_fails_without(
     done = _count_pyc(tmp_path)
     assert done.returncode == 0
     assert done.stdout.strip() == "2"
+
+
+def _tool_versions(root: Path) -> subprocess.CompletedProcess[str]:
+    script = Path(__file__).parents[2] / "scripts" / "check_tool_versions.py"
+    return subprocess.run(
+        [sys.executable, str(script), "--root", str(root)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def _project(
+    root: Path,
+    *,
+    image="3.15",
+    workflow=None,
+    poetry=None,
+    install=None,
+    action=None,
+):
+    """A minimal project whose copies of the pins all follow them."""
+    (root / ".github" / "workflows").mkdir(parents=True)
+    (root / ".github" / "actions" / "setup").mkdir(parents=True)
+    (root / ".python-version").write_text("3.15\n", encoding="utf-8")
+    (root / ".poetry-version").write_text("2.5.1\n", encoding="utf-8")
+    pinned = f'RUN pip install "poetry=={poetry or "$(cat .poetry-version)"}"'
+    (root / "Dockerfile").write_text(
+        f"ARG PYTHON_IMAGE=python:{image}-slim\n{install or pinned}\n",
+        encoding="utf-8",
+    )
+    (root / ".github" / "actions" / "setup" / "action.yml").write_text(
+        "runs:\n  steps:\n    - uses: snok/install-poetry@v1\n      with:\n"
+        f"        {action or 'version: ${{ steps.poetry.outputs.version }}'}\n",
+        encoding="utf-8",
+    )
+    (root / ".github" / "workflows" / "ci.yml").write_text(
+        "jobs:\n  check:\n    steps:\n"
+        "      - uses: actions/setup-python@v1\n"
+        "        with:\n"
+        f"          {workflow or 'python-version-file: .python-version'}\n",
+        encoding="utf-8",
+    )
+    return root
+
+
+def test_the_tool_version_check_passes_when_every_copy_follows_its_pin(
+    tmp_path,
+):
+    done = _tool_versions(_project(tmp_path))
+    assert done.returncode == 0, done.stderr
+
+
+def test_the_tool_version_check_refuses_a_copy_that_differs_from_its_pin(
+    tmp_path,
+):
+    image = _tool_versions(_project(tmp_path / "a", image="3.14"))
+    assert image.returncode != 0
+    assert "python:3.14 contradicts .python-version (3.15)" in image.stderr
+
+    literal = _tool_versions(
+        _project(tmp_path / "b", workflow='python-version: "3.14"')
+    )
+    assert literal.returncode != 0
+    assert "literal python-version" in literal.stderr
+
+    poetry = _tool_versions(_project(tmp_path / "c", poetry="2.1.0"))
+    assert poetry.returncode != 0
+    assert "the pin is .poetry-version" in poetry.stderr
+
+    action = _tool_versions(_project(tmp_path / "d", action="version: 2.1.0"))
+    assert action.returncode != 0
+    assert "the pin is .poetry-version" in action.stderr
+
+    for number, install in enumerate(
+        ("RUN pip install poetry", 'RUN pip install "poetry>=2"')
+    ):
+        bare = _tool_versions(
+            _project(tmp_path / f"e{number}", install=install)
+        )
+        assert bare.returncode != 0
+        assert "the pin is .poetry-version" in bare.stderr
+
+
+def test_every_copy_of_this_repository_follows_its_pin():
+    done = _tool_versions(Path(__file__).parents[2])
+    assert done.returncode == 0, done.stderr
