@@ -110,6 +110,23 @@ def test_the_configured_strategy_picks_the_policy(tmp_path, monkeypatch):
     assert build_policy(other) is chosen
 
 
+@pytest.mark.parametrize(
+    ("policy", "required"),
+    [('[policy]\nlibraries = ["Library-1"]\n\n', True), ("", False)],
+)
+def test_a_source_requires_its_libraries_exactly_when_the_filter_names_some(
+    tmp_path, policy, required
+):
+    path = tmp_path / "waitarr.toml"
+    text = CONFIG.format(mode="observe", extra="")
+    path.write_text(
+        text.replace("[[sources]]", policy + "[[sources]]", 1),
+        encoding="utf-8",
+    )
+    (source,) = build_engine(load_config(path, SECRETS)).sources
+    assert source._require_libraries is required  # type: ignore[attr-defined]
+
+
 def test_a_simulation_forced_over_an_active_config_is_read_only(tmp_path):
     (binding,) = engine(tmp_path, mode="active", simulate=True).task_bindings
     with pytest.raises(WriteRefused):
