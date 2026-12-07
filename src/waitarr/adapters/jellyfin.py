@@ -133,6 +133,7 @@ class JellyfinSource(_JellyfinClient):
         timeout: float = 10.0,
         session: requests.Session | None = None,
         monotonic: Callable[[], float] = time.monotonic,
+        require_libraries: bool = False,
     ) -> None:
         super().__init__(
             name,
@@ -143,6 +144,10 @@ class JellyfinSource(_JellyfinClient):
             session=session,
         )
         self._monotonic = monotonic
+        # The playback filter names libraries: until the folders have been
+        # read once, a playback cannot be placed, so the source is
+        # unavailable rather than silently reporting no library.
+        self._require_libraries = require_libraries
         self._folders: tuple[tuple[str, tuple[str, ...]], ...] = ()
         self._folders_read_at: float | None = None
         self._libraries_unreadable = False
@@ -172,6 +177,11 @@ class JellyfinSource(_JellyfinClient):
             isinstance(s, Mapping) and s.get("NowPlayingItem") for s in sessions
         ):
             self._refresh_folders()
+            if self._require_libraries and self._folders_read_at is None:
+                raise ServiceUnavailable(
+                    "the library folders were never read, so the library "
+                    "filter cannot tell which library plays"
+                )
         return [
             playback
             for raw in sessions
@@ -203,7 +213,8 @@ class JellyfinSource(_JellyfinClient):
         `LIBRARY_REFRESH_SECONDS`.
 
         A failed read keeps the folders known so far and is tried again
-        next tick: playbacks still count meanwhile, with what is known.
+        next tick: playbacks still count meanwhile, with what is known
+        (none known and `require_libraries`: `playbacks` raises).
         The first failure is warned about once, and shows in
         `libraries_unreadable` until a read succeeds.
         """

@@ -42,9 +42,14 @@ __all__ = [
     "build_surface",
 ]
 
-SOURCE_FACTORIES: dict[str, Callable[[SourceConfig], ActivitySource]] = {
-    "jellyfin": lambda c: JellyfinSource(
-        c.name, c.url, c.api_key, timeout=c.timeout
+# The second argument: the playback filter names libraries.
+SOURCE_FACTORIES: dict[str, Callable[[SourceConfig, bool], ActivitySource]] = {
+    "jellyfin": lambda c, require_libraries: JellyfinSource(
+        c.name,
+        c.url,
+        c.api_key,
+        timeout=c.timeout,
+        require_libraries=require_libraries,
     ),
 }
 
@@ -110,7 +115,12 @@ def build_engine(
     lets a test drive the wired engine."""
     observe = config.mode is Mode.OBSERVE if simulate is None else simulate
     return Engine(
-        sources=[SOURCE_FACTORIES[s.type](s) for s in config.sources],
+        sources=[
+            SOURCE_FACTORIES[s.type](
+                s, bool(config.policy.playback_filter.libraries)
+            )
+            for s in config.sources
+        ],
         targets=[
             TargetBinding(TARGET_FACTORIES[t.type](t, observe), t.throttle)
             for t in config.targets

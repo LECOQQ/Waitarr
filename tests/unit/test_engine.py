@@ -1,8 +1,10 @@
 import ast
 import inspect
+from datetime import timedelta
 
 import pytest
 
+from tests.fake_jellyfin import FakeJellyfin, session
 from tests.fakes import (
     THROTTLE,
     UNTHROTTLED,
@@ -15,10 +17,12 @@ from tests.fakes import (
     make_engine,
     playback,
 )
+from waitarr.adapters.jellyfin import JellyfinSource
 from waitarr.core import engine as engine_module
 from waitarr.core.engine import UNREACHABLE_REMINDER, TargetBinding
 from waitarr.core.model import DiagnosticSeverity, Limits, TargetState
-from waitarr.core.ports import Severity
+from waitarr.core.policy import GlobalHysteresisPolicy, PlaybackFilter
+from waitarr.core.ports import ServiceUnavailable, Severity
 from waitarr.core.reconcile import Ownership, TargetPhase
 from waitarr.core.records import StateDocumentError
 
@@ -587,3 +591,50 @@ def test_the_engine_asks_the_record_instead_of_combining_its_fields():
         )
     ]
     assert combined == []
+
+
+def test_unreadable_library_folders_with_libraries_keep_a_held_target():
+    policy = GlobalHysteresisPolicy(
+        release_after=timedelta(minutes=3),
+        playback_filter=PlaybackFilter.build(libraries=["library-3"]),
+    )
+    clock, store, target = FakeClock(), MemoryStore(), FakeTarget("main")
+
+    def run(source):
+        engine = make_engine(
+            sources=[source],
+            targets=[TargetBinding(target, THROTTLE)],
+            policy=policy,
+            store=store,
+            clock=clock,
+        )
+        engine.load()
+        return engine
+
+    with FakeJellyfin("key") as fake:
+        fake.libraries = {"library-3": ["/media/library-3"]}
+        fake.sessions = [session(path="/media/library-3/a.flac")]
+
+        def make():
+            return JellyfinSource(
+                "jellyfin", fake.url, "key", timeout=2, require_libraries=True
+            )
+
+        run(make()).tick()
+        assert target.state == HELD
+        # A restart: the folders cannot be read, the session still plays.
+        restarted = make()
+        original = restarted._get
+
+        def folders_down(path):
+            if path == "/Library/VirtualFolders":
+                raise ServiceUnavailable("down")
+            return original(path)
+
+        restarted._get = folders_down
+        engine = run(restarted)
+        for _ in range(3):
+            clock.advance(180)
+            engine.tick()
+        assert target.state == HELD
+        assert not engine.status().healthy
