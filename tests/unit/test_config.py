@@ -518,6 +518,19 @@ def test_filters_fall_back_to_the_file_when_the_variable_is_blank(tmp_path):
     assert config.policy.playback_filter.libraries == {"library-1"}
 
 
+def test_the_start_window_defaults_to_three_minutes_and_can_be_zero(tmp_path):
+    assert load(tmp_path).policy.playback_filter.start_window == timedelta(
+        minutes=3
+    )
+    off = load(tmp_path, environ={"WAITARR_START_WINDOW": "0s"})
+    assert off.policy.playback_filter.start_window == timedelta(0)
+
+
+def test_an_invalid_start_window_is_refused(tmp_path):
+    found = problems(tmp_path, environ={"WAITARR_START_WINDOW": "soon"})
+    assert mentions(found, "start_window")
+
+
 def test_an_invalid_count_paused_variable_is_refused(tmp_path):
     found = problems(tmp_path, environ={"WAITARR_COUNT_PAUSED": "maybe"})
     assert mentions(found, "count_paused", "WAITARR_COUNT_PAUSED")
@@ -710,6 +723,14 @@ PRECEDENCE = [
         lambda c: c.policy.playback_filter.count_paused,
         True,
     ),
+    (
+        "WAITARR_START_WINDOW",
+        "WAITARR_START_WINDOW",
+        '[policy]\nstart_window = "3m"\n' + MINIMAL,
+        "90s",
+        lambda c: c.policy.playback_filter.start_window,
+        timedelta(seconds=90),
+    ),
     _filter_case("users"),
     _filter_case("ignore_users"),
     _filter_case("ignore_devices"),
@@ -840,6 +861,7 @@ HOSTILE_FILES = [
     'poll_interval = "99999999999999999999h"\n',
     'state_file = ["a"]\n',
     "[policy]\nrelease_after = {}\n",
+    "[policy]\nstart_window = {}\n",
     '[policy]\nusers = [""]\n',
     '[policy]\nignore_libraries = ["Music", " "]\n',
     '[http]\nlisten = "host:²"\n',

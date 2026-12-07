@@ -20,7 +20,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from waitarr.core.model import Limits
-from waitarr.core.policy import PlaybackFilter
+from waitarr.core.policy import DEFAULT_START_WINDOW, PlaybackFilter
 from waitarr.core.units import parse_duration, parse_rate
 
 __all__ = [
@@ -702,6 +702,7 @@ def parse_config(
             "libraries",
             "ignore_libraries",
             "count_paused",
+            "start_window",
         },
     )
     strategy = policy_raw.get("strategy", "global")
@@ -726,6 +727,13 @@ def parse_config(
             "(WAITARR_COUNT_PAUSED)"
         )
         count_paused = False
+    start_window = reader.convert(
+        "[policy] start_window",
+        environ.get("WAITARR_START_WINDOW")
+        or policy_raw.get("start_window", "3m"),
+        parse_duration,
+        DEFAULT_START_WINDOW,
+    )
 
     def filter_list(key: str) -> list[str]:
         """A filter list: `WAITARR_<KEY>` (comma separated), then the file."""
@@ -743,6 +751,7 @@ def parse_config(
         libraries=filter_list("libraries"),
         ignore_libraries=filter_list("ignore_libraries"),
         count_paused=count_paused,
+        start_window=start_window,
     )
 
     throttle_raw = dict(reader.table(data, "throttle"))

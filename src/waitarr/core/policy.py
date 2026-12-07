@@ -16,6 +16,7 @@ from typing import Protocol
 from waitarr.core.model import Playback
 
 __all__ = [
+    "DEFAULT_START_WINDOW",
     "Demand",
     "GlobalHysteresisPolicy",
     "PlaybackFilter",
@@ -55,6 +56,11 @@ class ThrottlePolicy(Protocol):
     ) -> PolicyResult: ...
 
 
+# Clients often report a new session paused while they buffer: it counts
+# for this long from its first sighting, if it never plays.
+DEFAULT_START_WINDOW = timedelta(minutes=3)
+
+
 def _folded(values: Sequence[str]) -> frozenset[str]:
     return frozenset(v.casefold() for v in values)
 
@@ -78,6 +84,7 @@ class PlaybackFilter:
     libraries: frozenset[str] = field(default_factory=frozenset)
     ignore_libraries: frozenset[str] = field(default_factory=frozenset)
     count_paused: bool = False
+    start_window: timedelta = DEFAULT_START_WINDOW
 
     @classmethod
     def build(
@@ -91,6 +98,7 @@ class PlaybackFilter:
         libraries: Sequence[str] = (),
         ignore_libraries: Sequence[str] = (),
         count_paused: bool = False,
+        start_window: timedelta = DEFAULT_START_WINDOW,
     ) -> PlaybackFilter:
         return cls(
             users=_folded(users),
@@ -101,10 +109,25 @@ class PlaybackFilter:
             libraries=_folded(libraries),
             ignore_libraries=_folded(ignore_libraries),
             count_paused=count_paused,
+            start_window=start_window,
         )
 
-    def matches(self, playback: Playback) -> bool:
-        if playback.paused and not self.count_paused:
+    def _starting(self, playback: Playback, now: datetime | None) -> bool:
+        """Whether the session is within its start window: seen for less
+        than `start_window` and never seen playing."""
+        return (
+            now is not None
+            and playback.first_seen is not None
+            and not playback.played
+            and max(now - playback.first_seen, timedelta(0)) < self.start_window
+        )
+
+    def matches(self, playback: Playback, now: datetime | None = None) -> bool:
+        if (
+            playback.paused
+            and not self.count_paused
+            and not self._starting(playback, now)
+        ):
             return False
         user = (playback.user or "").casefold()
         if self.users and user not in self.users:
@@ -145,7 +168,9 @@ class GlobalHysteresisPolicy:
         now: datetime,
         memory: Mapping[str, datetime],
     ) -> PolicyResult:
-        counted = tuple(p for p in playbacks if self.playback_filter.matches(p))
+        counted = tuple(
+            p for p in playbacks if self.playback_filter.matches(p, now)
+        )
         demands: dict[str, Demand] = {}
         updated: dict[str, datetime] = {}
         for target in targets:
