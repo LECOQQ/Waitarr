@@ -63,7 +63,7 @@ per second.
 | `libraries` | `[]` | `WAITARR_LIBRARIES` | Only items from these Jellyfin libraries count, by name. Empty: all. |
 | `ignore_libraries` | `[]` | `WAITARR_IGNORE_LIBRARIES` | Items from these libraries never count (e.g. `"Music"`). |
 | `count_paused` | `false` | `WAITARR_COUNT_PAUSED` | Whether a paused session keeps the throttle on (`true` / `false`). |
-| `start_window` | `"3m"` | `WAITARR_START_WINDOW` | How long a new session counts while it is reported paused and has never played: clients often report a session paused while they buffer. After it, or once the session has played, `count_paused` decides. The window covers 3 minutes and `release_after` extends the hold past it, which spans starts of up to about 4 minutes. `"0s"` turns it off. Waitarr keeps this per session in memory only, so a restart gives every session its window again. |
+| `start_window` | `"3m"` | `WAITARR_START_WINDOW` | How long a new session counts while it is reported paused and has never played (clients often report a session paused while they buffer), and how long a stream being prepared counts before it plays. After it, or once the session has played, `count_paused` decides, and a stream still being prepared stops counting. The window covers 3 minutes and `release_after` extends the hold past it, which spans starts of up to about 4 minutes. `"0s"` turns both off: a session reported paused follows `count_paused`, and a stream being prepared never counts. Waitarr keeps this per session in memory only, so a restart gives every session its window again. |
 
 A list variable is comma separated (`WAITARR_IGNORE_CLIENTS=Finamp,Jellyfin
 Media Player`) and replaces the file's list; left empty, the file decides.
@@ -86,7 +86,8 @@ Jellyfin server's clock must be right: one more than a minute slow would
 ignore a real stream being prepared. It names no item, so it is kept
 unless an allow-list on the item (`libraries`, `media_types`) is set;
 the user and the ignore-lists apply as usual. It ends with the server's
-job, and the usual release delay follows.
+job, or after `start_window` from its first sighting if it never becomes a
+playback, and the usual release delay follows.
 
 Names compare case-insensitively. A session without a user name (or
 library) is excluded by an allow-list and kept by an ignore-list. The choice is

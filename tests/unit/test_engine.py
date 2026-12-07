@@ -714,6 +714,20 @@ def test_a_session_that_starts_paused_counts_until_the_start_window_ends():
     assert w.target.state == UNTHROTTLED
 
 
+def test_a_stream_being_prepared_stops_counting_when_it_never_plays():
+    w = World()
+    w.source.sessions = [playback(title=None, preparing=True)]
+    w.tick()
+    assert w.target.state == HELD
+    w.tick(120)
+    w.tick(60)
+    w.tick(200)
+    assert w.target.state == UNTHROTTLED
+    w.source.sessions = [playback(title=None, preparing=True, session_id="s2")]
+    w.tick()
+    assert w.target.state == HELD
+
+
 def test_a_session_that_played_then_paused_follows_count_paused():
     w = World()
     w.source.sessions = [playback()]
