@@ -14,7 +14,7 @@ IMAGE ?= waitarr:local
 PLATFORMS ?= linux/amd64,linux/arm64
 
 .PHONY: help doctor info install hooks-install sync run format format-check typecheck lint test \
-	test-docker check check-fast check-version check-docs check-ai secrets sast \
+	test-docker check check-fast check-versions check-docs check-ai check-agents secrets sast \
 	deps-audit vulns social-preview build check-dist check-image image image-multiarch ci \
 	ci-entrypoint clean
 
@@ -98,7 +98,7 @@ test-docker: sync ## qa: Run the integration suite against a disposable qBittorr
 	fi; \
 	exit $$status
 
-check-version: ## qa: Verify pyproject.toml and the Release Please manifest agree
+check-versions: ## qa: Verify pyproject.toml, the Release Please manifest and the files it rewrites agree
 	@python3 scripts/check_version_sync.py
 
 check-docs: ## qa: Verify every Markdown link and repo-anchored path resolves
@@ -106,6 +106,15 @@ check-docs: ## qa: Verify every Markdown link and repo-anchored path resolves
 
 check-ai: ## qa: Enforce commit provenance, no generated artefacts, house style
 	@python3 scripts/check_ai_hygiene.py
+
+check-agents: ## qa: Run the agent harness invariants (no-op without .agents or ai-hygiene)
+	@if [ ! -e .agents ]; then \
+		printf 'SKIP: no .agents in this checkout.\n'; \
+	elif ! command -v ai-hygiene >/dev/null 2>&1; then \
+		printf 'SKIP: ai-hygiene is not installed; .agents is not checked.\n'; \
+	else \
+		ai-hygiene check; \
+	fi
 
 # Prefer a local gitleaks; fall back to the official image. Neither is an
 # error, never a skip: a scanner that does nothing reports "clean".
@@ -161,7 +170,8 @@ check-fast: sync ## qa: Fast checkpoint: lint, types and hermetic tests
 	@$(MAKE) lint
 	@$(MAKE) test
 
-check: sync lint test check-version check-docs check-ai ## qa: Run every required check (no Docker) -- the push/PR gate
+check: ## qa: Run every required check (no Docker) -- the push/PR gate
+	@$(MAKE) sync lint test check-versions check-docs check-ai check-agents
 
 build: sync ## dev: Build the wheel and sdist into dist/
 	@rm -rf dist

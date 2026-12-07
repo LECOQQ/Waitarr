@@ -14,6 +14,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 PYPROJECT_PATH = REPO_ROOT / "pyproject.toml"
 MANIFEST_PATH = REPO_ROOT / ".release-please-manifest.json"
 MANIFEST_ROOT_KEY = "."
+CONFIG_PATH = REPO_ROOT / "release-please-config.json"
+MARKER = "x-release-please-version"
 
 TAG_PATTERN = re.compile(r"^v(\d+\.\d+\.\d+)$")
 
@@ -93,7 +95,47 @@ def _parse_tag_version(tag: str) -> str:
     return match.group(1)
 
 
-def check(pyproject_path: Path, manifest_path: Path, tag: str | None) -> str:
+def _check_marked_files(config_path: Path, version: str) -> int:
+    """Check the version on each marked line of the generic extra-files.
+
+    Release Please rewrites the version on the lines that carry its marker
+    in the files of type "generic"; a file without any marked line, or with
+    a stale one, is a release that would ship the wrong version.
+    """
+    try:
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError) as exc:
+        raise VersionSyncError(f"{config_path} is unreadable: {exc}") from exc
+
+    marked = 0
+    for package in config.get("packages", {}).values():
+        for extra in package.get("extra-files", []):
+            if not isinstance(extra, dict) or extra.get("type") != "generic":
+                continue
+            path = config_path.parent / extra["path"]
+            try:
+                lines = path.read_text(encoding="utf-8").splitlines()
+            except FileNotFoundError as exc:
+                raise VersionSyncError(f"{path} not found.") from exc
+            found = [line for line in lines if MARKER in line]
+            if not found:
+                raise VersionSyncError(f"{path} has no {MARKER} line.")
+            for line in found:
+                if version not in re.findall(r"\d+\.\d+\.\d+", line):
+                    raise VersionSyncError(
+                        f"{extra['path']}: a {MARKER} line does not "
+                        f"carry {version!r}: {line.strip()}"
+                    )
+            marked += len(found)
+    return marked
+
+
+def check(
+    pyproject_path: Path,
+    manifest_path: Path,
+    tag: str | None,
+    config_path: Path = CONFIG_PATH,
+) -> str:
     """Run all consistency checks and return a success message.
 
     Raises VersionSyncError on the first failing check.
@@ -108,9 +150,10 @@ def check(pyproject_path: Path, manifest_path: Path, tag: str | None) -> str:
             f"({manifest_version!r})."
         )
 
+    marked = _check_marked_files(config_path, pyproject_version)
     message = (
         f"OK: pyproject.toml and {manifest_path.name} agree on "
-        f"version {pyproject_version}."
+        f"version {pyproject_version}, as do {marked} marked line(s)."
     )
 
     if tag is not None:
