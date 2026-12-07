@@ -8,7 +8,7 @@ name: Publish container to GHCR
 # dispatch carrying an already-cut stable release tag, which the guard
 # below re-validates rather than trusting.
 #
-# Same rationale as publish.yml for not using `on: release`: Release
+# Not `on: release`: Release
 # Please creates the GitHub Release with the default GITHUB_TOKEN, and
 # events raised by that token do not start another workflow run.
 # https://docs.github.com/en/actions/concepts/security/github_token

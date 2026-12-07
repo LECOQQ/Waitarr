@@ -124,8 +124,7 @@ Each extra qBittorrent is a name in `WAITARR_QBIT_INSTANCES` with its own
 `WAITARR_<NAME>_URL` and `WAITARR_<NAME>_PASSWORD`. A fuller example:
 [docker-compose.yml](docker-compose.yml) and [.env.example](.env.example).
 
-Image: amd64 and arm64. Prefer Python? See
-[docs/PYTHON.md](docs/PYTHON.md).
+Image: amd64 and arm64.
 
 Each release image carries a signed build provenance. To check that an
 image was built from this repository:
