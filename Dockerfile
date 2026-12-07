@@ -65,6 +65,13 @@ ENV PATH=/opt/waitarr/bin:$PATH
 RUN /usr/local/bin/python -m pip uninstall --yes pip \
     && rm -rf /usr/local/lib/python3.*/ensurepip/_bundled
 
+# Bytecode is compiled once here: writing it is off at runtime, so without
+# it every process (the health check runs every minute) recompiles what it
+# imports. The test suites are skipped.
+RUN python -m compileall -q -x '/(test|tests|idlelib)/' \
+    "$(python -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')" \
+    /opt/waitarr/lib
+
 # Non-root. /data holds the state file and must survive the container.
 RUN groupadd --gid 1000 waitarr \
     && useradd --uid 1000 --gid 1000 --no-create-home --shell /usr/sbin/nologin waitarr \

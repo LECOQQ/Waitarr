@@ -127,6 +127,20 @@ username = "{qbit.username}"
         qbit_container.docker("rm", "-f", name, check=False)
 
 
+def test_the_image_ships_the_standard_library_compiled():
+    if not IMAGE:
+        pytest.skip("set WAITARR_TEST_IMAGE (make check-image does)")
+    script = Path(__file__).parents[2] / "scripts" / "count_pyc.py"
+    result = subprocess.run(
+        ["docker", "run", "--rm", "-i", "--entrypoint", "python", IMAGE, "-"],
+        input=script.read_text(encoding="utf-8"),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+
+
 def test_the_image_throttles_releases_and_restores_on_stop(
     start_waitarr, jellyfin, admin
 ):
