@@ -16,6 +16,10 @@ Three independent layers, each sufficient alone:
 2. In observation mode, the qBittorrent adapter wraps the client in
    `ReadOnlyClient`, which exposes an allow-list of read methods and
    raises `WriteForbidden` for anything else. `apply` raises too.
+   No allowed method returns an object that keeps the client (a torrent
+   item would expose `stop()` and `delete()`): torrents are read as
+   frozen snapshots, and a test fails if an allowed method returns such
+   an object.
 3. The adapter's own `apply` refuses when built read-only.
 
 `waitarr check` always builds the read-only variant, whatever the mode.
