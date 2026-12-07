@@ -191,10 +191,25 @@ class JellyfinSource(_JellyfinClient):
 
     def _to_playback(self, session: Mapping[str, Any]) -> Playback | None:
         item = session.get("NowPlayingItem")
-        if not isinstance(item, Mapping):
-            return None
         state = session.get("PlayState")
         paused = isinstance(state, Mapping) and bool(state.get("IsPaused"))
+        if not isinstance(item, Mapping):
+            # The server starts a job (`TranscodingInfo`) before the
+            # client reports the item it plays.
+            if not session.get("TranscodingInfo"):
+                return None
+            return Playback(
+                source=self._name,
+                session_id=str(session.get("Id") or ""),
+                user=_text(session.get("UserName")),
+                device=_text(session.get("DeviceName")),
+                client=_text(session.get("Client")),
+                title=None,
+                media_type=None,
+                media_path=None,
+                paused=paused,
+                preparing=True,
+            )
         return Playback(
             source=self._name,
             session_id=str(session.get("Id") or ""),

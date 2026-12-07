@@ -51,6 +51,10 @@ class Playback:
     v1 policy ignores it; a disk-aware policy will map it onto a target's
     save paths. `libraries` names every library whose folders hold that
     file (libraries may overlap), empty when the source could not tell.
+
+    `preparing` is a stream the server is still setting up (a transcode
+    or remux started, no item reported yet): it names no item, so no
+    title, type or library.
     """
 
     source: str
@@ -63,12 +67,15 @@ class Playback:
     media_path: str | None
     paused: bool
     libraries: tuple[str, ...] = ()
+    preparing: bool = False
 
     def describe(self) -> str:
         who = self.user or "someone"
-        what = f'"{self.title}"' if self.title else "something"
         where = " on ".join(p for p in (self.device, self.client) if p)
         suffix = f" ({where})" if where else ""
+        if self.preparing:
+            return f"{who}: stream being prepared{suffix}"
+        what = f'"{self.title}"' if self.title else "something"
         return f"{who} playing {what}{suffix}"
 
 

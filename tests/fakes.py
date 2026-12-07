@@ -42,6 +42,7 @@ def playback(
     media_type: str | None = "Movie",
     title: str | None = "A film",
     libraries: tuple[str, ...] = (),
+    preparing: bool = False,
 ) -> Playback:
     return Playback(
         source="jellyfin",
@@ -54,6 +55,7 @@ def playback(
         media_path=None,
         paused=paused,
         libraries=libraries,
+        preparing=preparing,
     )
 
 
