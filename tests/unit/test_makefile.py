@@ -1,4 +1,6 @@
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 MAKEFILE = Path(__file__).parents[2] / "Makefile"
@@ -76,3 +78,30 @@ def test_the_help_target_is_the_default_goal():
         MAKEFILE.read_text(encoding="utf-8"),
         re.M,
     )
+
+
+def _count_pyc(tree: Path) -> subprocess.CompletedProcess[str]:
+    script = Path(__file__).parents[2] / "scripts" / "count_pyc.py"
+    return subprocess.run(
+        [sys.executable, str(script), str(tree)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_the_bytecode_check_counts_compiled_modules_and_fails_without(
+    tmp_path,
+):
+    cache = tmp_path / "json" / "__pycache__"
+    cache.mkdir(parents=True)
+    (tmp_path / "json" / "__init__.py").write_text("", encoding="utf-8")
+    bare = _count_pyc(tmp_path)
+    assert bare.returncode != 0
+    assert "no bytecode" in bare.stderr
+
+    (cache / "__init__.cpython-315.pyc").write_bytes(b"\0")
+    (cache / "decoder.cpython-315.pyc").write_bytes(b"\0")
+    done = _count_pyc(tmp_path)
+    assert done.returncode == 0
+    assert done.stdout.strip() == "2"
