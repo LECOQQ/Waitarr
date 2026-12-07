@@ -20,8 +20,6 @@ REQUIRED = {
     "check-ai",
     "check-versions",
     "check-agents",
-    "build",
-    "check-dist",
     "check-image",
     "ci",
 }

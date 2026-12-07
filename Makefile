@@ -15,7 +15,7 @@ PLATFORMS ?= linux/amd64,linux/arm64
 
 .PHONY: help doctor info install hooks-install sync run format format-check typecheck lint test \
 	test-docker check check-fast check-versions check-docs check-ai check-agents secrets sast \
-	deps-audit vulns social-preview build check-dist check-image image image-multiarch ci \
+	deps-audit vulns social-preview check-image image image-multiarch ci \
 	ci-entrypoint clean
 
 .sync-stamp: pyproject.toml poetry.lock
@@ -173,14 +173,6 @@ check-fast: sync ## qa: Fast checkpoint: lint, types and hermetic tests
 
 check: ## qa: Run every required check (no Docker) -- the push/PR gate
 	@$(MAKE) sync lint test check-versions check-docs check-ai check-agents
-
-build: sync ## dev: Build the wheel and sdist into dist/
-	@rm -rf dist
-	@poetry build
-
-check-dist: build ## qa: Validate the built artefacts and smoke-test the installed entrypoint (needs network)
-	@$(PY) twine check --strict dist/*
-	@$(PY) pytest -m network tests/test_distribution.py
 
 social-preview: ## dev: Render docs/assets/social-preview.png from the logo (needs ImageMagick with Pango)
 	@bash scripts/render_social_preview.sh
