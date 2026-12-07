@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
@@ -18,10 +19,12 @@ OPENGREP = os.environ.get("OPENGREP_BIN") or shutil.which("opengrep")
 SEMGREP = os.environ.get("SEMGREP_BIN") or shutil.which("semgrep")
 
 
-pytestmark = pytest.mark.skipif(
-    not (OPENGREP and SEMGREP),
-    reason="needs opengrep and semgrep (OPENGREP_BIN / SEMGREP_BIN or PATH)",
-)
+@pytest.fixture(scope="session")
+def engines() -> None:
+    if not (OPENGREP and SEMGREP):
+        pytest.skip(
+            "needs opengrep and semgrep (OPENGREP_BIN / SEMGREP_BIN or PATH)"
+        )
 
 
 def _pinned(name: str) -> str:
@@ -42,12 +45,15 @@ def _version(binary: str | None) -> str | None:
 
 # CI installs the pinned versions and plays the comparison; a host with
 # others would fail the script's own version check, not a finding.
-pinned_engines = pytest.mark.skipif(
-    _version(OPENGREP) != _pinned("OPENGREP_VERSION")
-    or _version(SEMGREP) != _pinned("SEMGREP_VERSION"),
-    reason="the host's opengrep or semgrep is not the version pinned in "
-    "scripts/sast.sh",
-)
+@pytest.fixture(scope="session")
+def pinned_engines(engines: None) -> None:
+    if _version(OPENGREP) != _pinned("OPENGREP_VERSION") or _version(
+        SEMGREP
+    ) != _pinned("SEMGREP_VERSION"):
+        pytest.skip(
+            "the host's opengrep or semgrep is not the version pinned in "
+            "scripts/sast.sh"
+        )
 
 
 def _findings(
@@ -86,9 +92,8 @@ def _findings(
     }
 
 
-@pinned_engines
 def test_both_engines_report_the_same_findings_on_the_same_rules(
-    tmp_path: Path,
+    pinned_engines: None, tmp_path: Path
 ) -> None:
     # Outside the repository: the engines skip `tests/` inside a git checkout.
     project = tmp_path / "project"
@@ -107,7 +112,28 @@ def test_both_engines_report_the_same_findings_on_the_same_rules(
     assert semgrep == opengrep
 
 
-def test_unknown_engine_is_refused() -> None:
+def test_importing_the_unit_tests_starts_no_process(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    started: list[object] = []
+
+    def refuse(*args: object, **kwargs: object) -> None:
+        started.append(args)
+        raise AssertionError(f"subprocess started at import: {args}")
+
+    monkeypatch.setattr(subprocess, "run", refuse)
+    monkeypatch.setattr(subprocess, "Popen", refuse)
+    for path in sorted(Path(__file__).parent.glob("test_*.py")):
+        spec = importlib.util.spec_from_file_location(
+            f"_import_probe_{path.stem}", path
+        )
+        assert spec and spec.loader
+        spec.loader.exec_module(importlib.util.module_from_spec(spec))
+
+    assert not started
+
+
+def test_unknown_engine_is_refused(engines: None) -> None:
     completed = subprocess.run(
         [str(SCRIPT)],
         cwd=FIXTURE,
