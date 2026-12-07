@@ -1,5 +1,10 @@
+import contextlib
+import dataclasses
 import errno
 import logging
+import threading
+import time
+from datetime import timedelta
 
 import pytest
 
@@ -397,3 +402,252 @@ def test_healthz_is_served_before_the_versions_are_checked(tmp_path):
     engine.check_versions = probe_then_check  # type: ignore[method-assign]
     assert service.run() == 0
     assert seen in ([200], [503])
+
+
+# -- a webhook that never arrives ---------------------------------------------
+
+WEBHOOK = MINIMAL + '\n[http]\nlisten = "127.0.0.1:0"\nwebhook = true\n'
+NO_HOOK = "Playback found by polling, no webhook received"
+
+
+def _watched(tmp_path, text=WEBHOOK, environ=None):
+    source = FakeSource()
+    engine = make_engine(
+        sources=[source], targets=[TargetBinding(FakeTarget("main"), THROTTLE)]
+    )
+    return Service(load(tmp_path, text, environ), engine), source, engine
+
+
+def _look(service, engine, now):
+    engine.tick()
+    service._watch_webhook(now)
+
+
+def _hook_warnings(caplog):
+    return [m for m in _messages(caplog) if NO_HOOK in m]
+
+
+def test_a_playback_found_by_polling_with_no_webhook_is_warned_once(
+    tmp_path, caplog
+):
+    service, source, engine = _watched(tmp_path)
+    _look(service, engine, 0.0)
+    source.sessions = [playback()]
+    with caplog.at_level(logging.WARNING, logger="waitarr"):
+        _look(service, engine, 15.0)
+        assert _hook_warnings(caplog) == []
+        _look(service, engine, 45.0)
+        source.sessions = [playback(), playback(session_id="s2")]
+        _look(service, engine, 60.0)
+        _look(service, engine, 90.0)
+    assert len(_hook_warnings(caplog)) == 1
+
+
+def test_a_playback_already_there_when_the_source_first_answers_is_no_warning(
+    tmp_path, caplog
+):
+    service, source, engine = _watched(tmp_path)
+    source.down = True
+    _look(service, engine, 0.0)
+    source.down = False
+    source.sessions = [playback()]
+    with caplog.at_level(logging.WARNING, logger="waitarr"):
+        _look(service, engine, 15.0)
+        _look(service, engine, 60.0)
+    assert _hook_warnings(caplog) == []
+
+
+def test_a_webhook_that_came_with_the_playback_is_no_warning(tmp_path, caplog):
+    service, source, engine = _watched(tmp_path)
+    _look(service, engine, 0.0)
+    service._last_hook = 14.9
+    source.sessions = [playback()]
+    with caplog.at_level(logging.WARNING, logger="waitarr"):
+        _look(service, engine, 15.0)
+        _look(service, engine, 60.0)
+    assert _hook_warnings(caplog) == []
+
+
+def test_a_webhook_late_within_the_grace_window_is_no_warning(tmp_path, caplog):
+    service, source, engine = _watched(tmp_path)
+    _look(service, engine, 0.0)
+    source.sessions = [playback()]
+    with caplog.at_level(logging.WARNING, logger="waitarr"):
+        _look(service, engine, 15.0)
+        service._last_hook = 25.0
+        _look(service, engine, 60.0)
+    assert _hook_warnings(caplog) == []
+
+
+def test_a_playback_already_there_at_startup_is_no_warning(tmp_path, caplog):
+    service, source, engine = _watched(tmp_path)
+    source.sessions = [playback()]
+    with caplog.at_level(logging.WARNING, logger="waitarr"):
+        _look(service, engine, 0.0)
+        _look(service, engine, 60.0)
+    assert _hook_warnings(caplog) == []
+
+
+def test_nothing_is_said_about_the_webhook_when_it_is_off(tmp_path, caplog):
+    service, source, engine = _watched(
+        tmp_path, MINIMAL + '\n[http]\nlisten = ""\n'
+    )
+    _look(service, engine, 0.0)
+    source.sessions = [playback()]
+    with caplog.at_level(logging.WARNING, logger="waitarr"):
+        _look(service, engine, 15.0)
+        _look(service, engine, 60.0)
+    assert _hook_warnings(caplog) == []
+
+
+def test_the_warning_names_neither_the_token_nor_the_url(tmp_path, caplog):
+    service, source, engine = _watched(
+        tmp_path, environ={"WAITARR_WEBHOOK_TOKEN": "UNMISTAKABLE-TOKEN"}
+    )
+    _look(service, engine, 0.0)
+    source.sessions = [playback()]
+    with caplog.at_level(logging.DEBUG, logger="waitarr"):
+        _look(service, engine, 15.0)
+        _look(service, engine, 60.0)
+    (message,) = _hook_warnings(caplog)
+    assert "UNMISTAKABLE" not in "".join(_messages(caplog))
+    assert "://" not in message
+    assert "/hooks/" not in message
+
+
+class PluginSource:
+    name = "jellyfin"
+
+    def __init__(self, active=True, error=None):
+        self.active = active
+        self.error = error
+
+    def webhook_plugin_active(self):
+        if self.error:
+            raise self.error
+        return self.active
+
+
+def _plugin_check(tmp_path, source, caplog, text=WEBHOOK):
+    engine = make_engine(
+        sources=[source],
+        targets=[TargetBinding(FakeTarget("main"), THROTTLE)],
+    )
+    service = Service(load(tmp_path, text), engine)
+    with caplog.at_level(logging.INFO, logger="waitarr"):
+        service._check_webhook_plugin()
+    return [(r.levelname, r.getMessage()) for r in caplog.records]
+
+
+def test_a_missing_webhook_plugin_is_warned_about(tmp_path, caplog):
+    records = _plugin_check(tmp_path, PluginSource(active=False), caplog)
+    assert [level for level, _ in records] == ["WARNING"]
+    assert "Webhook plugin" in records[0][1]
+
+
+def test_an_active_webhook_plugin_is_not_mentioned(tmp_path, caplog):
+    assert _plugin_check(tmp_path, PluginSource(), caplog) == []
+
+
+def test_an_unreadable_plugin_list_is_a_notice_not_a_warning(tmp_path, caplog):
+    from waitarr.core.ports import ServiceUnavailable
+
+    records = _plugin_check(
+        tmp_path, PluginSource(error=ServiceUnavailable("cannot reach")), caplog
+    )
+    assert [level for level, _ in records] == ["INFO"]
+
+
+def test_the_plugin_is_not_looked_for_when_the_webhook_is_off(tmp_path, caplog):
+    records = _plugin_check(
+        tmp_path,
+        PluginSource(active=False),
+        caplog,
+        MINIMAL + '\n[http]\nlisten = ""\n',
+    )
+    assert records == []
+
+
+# -- the same, through the loop ------------------------------------------------
+
+
+class PluginFake(FakeSource):
+    def __init__(self, active=False, error=None):
+        super().__init__()
+        self.active = active
+        self.error = error
+
+    def webhook_plugin_active(self):
+        if self.error:
+            raise self.error
+        return self.active
+
+
+@contextlib.contextmanager
+def _looping(tmp_path, source, monkeypatch):
+    monkeypatch.setattr("waitarr.service._HOOK_GRACE", 0.3)
+    engine = make_engine(
+        sources=[source], targets=[TargetBinding(FakeTarget("main"), THROTTLE)]
+    )
+    config = dataclasses.replace(
+        load(tmp_path, WEBHOOK), poll_interval=timedelta(milliseconds=50)
+    )
+    service = Service(config, engine)
+    outcome: list[object] = []
+
+    def run() -> None:
+        try:
+            outcome.append(service.run())
+        except BaseException as error:
+            outcome.append(error)
+
+    runner = threading.Thread(target=run)
+    runner.start()
+    try:
+        yield service, engine
+    finally:
+        service.stop()
+        runner.join(10)
+    assert outcome == [0]
+
+
+def _until(condition, timeout=3.0):
+    end = time.monotonic() + timeout
+    while not condition() and time.monotonic() < end:
+        time.sleep(0.02)
+
+
+def test_the_loop_warns_of_a_missing_plugin_and_a_webhook_that_never_comes(
+    tmp_path, caplog, monkeypatch
+):
+    caplog.set_level(logging.INFO, logger="waitarr")
+    source = PluginFake(active=False)
+    with _looping(tmp_path, source, monkeypatch) as (service, _):
+        _until(lambda: service._seen is not None)
+        source.sessions = [playback()]
+        _until(lambda: _hook_warnings(caplog))
+    assert len(_hook_warnings(caplog)) == 1
+    assert any("no active Webhook plugin" in m for m in _messages(caplog))
+
+
+def test_the_loop_notes_a_webhook_that_wakes_it(tmp_path, caplog, monkeypatch):
+    caplog.set_level(logging.INFO, logger="waitarr")
+    source = PluginFake(active=True)
+    with _looping(tmp_path, source, monkeypatch) as (service, engine):
+        _until(lambda: service._seen is not None)
+        source.sessions = [playback()]
+        service.wake()
+        _until(lambda: engine.status().playbacks)
+        time.sleep(1.0)  # three times the grace window
+        assert engine.status().playbacks
+    assert _hook_warnings(caplog) == []
+
+
+def test_a_plugin_check_that_breaks_does_not_end_the_loop(
+    tmp_path, caplog, monkeypatch
+):
+    caplog.set_level(logging.INFO, logger="waitarr")
+    source = PluginFake(error=RecursionError())
+    with _looping(tmp_path, source, monkeypatch) as (_, engine):
+        _until(lambda: engine.status().last_tick_at is not None)
+        assert engine.status().last_tick_at is not None

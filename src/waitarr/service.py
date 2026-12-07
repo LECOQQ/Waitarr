@@ -15,7 +15,11 @@ from waitarr.banner import compatibility_warnings, mode_label, startup_block
 from waitarr.config import AppConfig
 from waitarr.core.engine import Engine
 from waitarr.core.model import Diagnostic, DiagnosticSeverity, ServiceVersion
-from waitarr.core.ports import WriteRefused
+from waitarr.core.ports import (
+    ServiceUnavailable,
+    WebhookPluginReader,
+    WriteRefused,
+)
 
 __all__ = ["HealthSurface", "Service", "SurfaceFactory"]
 
@@ -28,6 +32,10 @@ _DIAGNOSE_EVERY = 3600.0
 # From the stop signal to the exit, in seconds: under the 30 s a container
 # is given before it is killed, with the restore still to be written.
 _STOP_BUDGET = 25.0
+
+# How long a webhook may trail the session it announces before its absence
+# is worth a warning, in seconds.
+_HOOK_GRACE = 30
 
 
 class HealthSurface(Protocol):
@@ -59,9 +67,17 @@ class Service:
         self._diagnostics: frozenset[Diagnostic] = frozenset()
         self._wake = threading.Event()
         self._stopped_at: float | None = None
+        # Webhook watch: last webhook, sessions seen (None until a read
+        # succeeds), wait since a new one, warning given.
+        self._last_hook: float | None = None
+        self._seen: frozenset[tuple[str, str]] | None = None
+        self._unconfirmed_since: float | None = None
+        self._hook_warned = False
         self._http = surface(self.wake) if surface is not None else None
 
     def wake(self) -> None:
+        """A webhook came: note it, and poll now."""
+        self._last_hook = time.monotonic()
         self._wake.set()
 
     def stop(self, *_: object) -> None:
@@ -91,9 +107,11 @@ class Service:
         self._announce(versions)
         try:
             self._diagnose()
+            self._check_webhook_plugin()
             while not self._stop.is_set():
                 try:
                     self._engine.tick()
+                    self._watch_webhook(time.monotonic())
                 except WriteRefused:
                     logger.critical(
                         "A read-only target was asked to write: stopping."
@@ -135,6 +153,73 @@ class Service:
             logger.info("%s", line)
         for line in compatibility_warnings(self._config, versions):
             logger.warning("%s", line)
+
+    def _check_webhook_plugin(self) -> None:
+        if not self._config.http.webhook:
+            return
+        for source in self._engine.sources:
+            if not isinstance(source, WebhookPluginReader):
+                continue
+            try:
+                active = source.webhook_plugin_active()
+            except ServiceUnavailable as error:
+                logger.info(
+                    "%s: cannot tell whether its Webhook plugin is active "
+                    "(%s).",
+                    source.name,
+                    error,
+                )
+                continue
+            except WriteRefused:
+                raise
+            except Exception:
+                # Same net as the tick: a bug must not end the loop.
+                logger.exception(
+                    "%s: Webhook plugin check failed.", source.name
+                )
+                continue
+            if not active:
+                logger.warning(
+                    "%s: [http] webhook is on, but the server has no active "
+                    "Webhook plugin; install it, or Waitarr keeps polling.",
+                    source.name,
+                )
+
+    def _watch_webhook(self, now: float) -> None:
+        if not self._config.http.webhook or self._hook_warned:
+            return
+        status = self._engine.status()
+        keys = frozenset((p.source, p.session_id) for p in status.playbacks)
+        if self._seen is None:
+            # Sessions already playing when the sources are first read were
+            # never a missed webhook: that read is the base.
+            if all(
+                (health := status.services.get(s.name)) and health.reachable
+                for s in self._engine.sources
+            ):
+                self._seen = keys
+            return
+        fresh = keys - self._seen
+        self._seen = keys
+        if fresh and self._unconfirmed_since is None:
+            self._unconfirmed_since = now
+        since = self._unconfirmed_since
+        if since is None:
+            return
+        if (
+            self._last_hook is not None
+            and self._last_hook >= since - _HOOK_GRACE
+        ):
+            self._unconfirmed_since = None
+        elif now - since >= _HOOK_GRACE:
+            self._unconfirmed_since = None
+            self._hook_warned = True
+            logger.warning(
+                "Playback found by polling, no webhook received within "
+                "%d s: check the Webhook plugin's destination on the "
+                "server (events, URL, token header).",
+                _HOOK_GRACE,
+            )
 
     def _diagnose(self) -> None:
         self._last_diagnosis = time.monotonic()

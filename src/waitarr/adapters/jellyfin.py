@@ -167,6 +167,20 @@ class JellyfinSource(_JellyfinClient):
             version=str(version) if version else None,
         )
 
+    def webhook_plugin_active(self) -> bool:
+        """Whether the Webhook plugin is installed and active."""
+        plugins = self._get("/Plugins")
+        if not isinstance(plugins, list):
+            raise ServiceUnavailable(
+                f"{self._base}/Plugins did not return a list"
+            )
+        return any(
+            isinstance(p, Mapping)
+            and str(p.get("Name")).casefold() == "webhook"
+            and p.get("Status") == "Active"
+            for p in plugins
+        )
+
     def playbacks(self) -> Sequence[Playback]:
         sessions = self._get("/Sessions")
         if not isinstance(sessions, list):
