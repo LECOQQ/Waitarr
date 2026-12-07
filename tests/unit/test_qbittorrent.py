@@ -395,3 +395,33 @@ def test_diagnosis_goes_through_the_read_only_client():
     found = target(fake, read_only=True).diagnose()
     assert any("µTP" in d.message for d in found)
     assert set(fake.calls) <= READ_METHODS
+
+
+def test_a_call_that_never_returns_is_given_up_and_the_next_one_refused():
+    import threading
+    import time
+
+    release = threading.Event()
+    connects: list[int] = []
+
+    def hang(_config, _timeout):
+        connects.append(1)
+        release.wait(10)
+        return FakeQbit()
+
+    qbit = QbittorrentTarget(
+        "main", CONFIG, read_only=False, timeout=0.2, connect=hang
+    )
+    try:
+        started = time.monotonic()
+        with pytest.raises(ServiceUnavailable, match="no answer within"):
+            qbit.read()
+        with pytest.raises(ServiceUnavailable, match="earlier call"):
+            qbit.read()
+        assert time.monotonic() - started < 3
+        assert len(connects) == 1
+    finally:
+        release.set()
+    assert qbit._worker is not None
+    qbit._worker.join(5)
+    assert qbit.read() == TargetState(False, Limits(0, 0))

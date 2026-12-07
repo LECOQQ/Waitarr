@@ -141,6 +141,7 @@ def build_engine(
         simulate=observe,
         failure_threshold=config.notify.failure_threshold,
         clock=clock,
+        tick_budget=config.poll_interval.total_seconds(),
     )
 
 

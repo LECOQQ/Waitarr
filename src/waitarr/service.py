@@ -25,6 +25,10 @@ logger = logging.getLogger("waitarr")
 # log only what changed since the last look.
 _DIAGNOSE_EVERY = 3600.0
 
+# From the stop signal to the exit, in seconds: under the 30 s a container
+# is given before it is killed, with the restore still to be written.
+_STOP_BUDGET = 25.0
+
 
 class HealthSurface(Protocol):
     """What the service needs of the HTTP surface the wiring builds."""
@@ -54,12 +58,16 @@ class Service:
         self._last_diagnosis = 0.0
         self._diagnostics: frozenset[Diagnostic] = frozenset()
         self._wake = threading.Event()
+        self._stopped_at: float | None = None
         self._http = surface(self.wake) if surface is not None else None
 
     def wake(self) -> None:
         self._wake.set()
 
     def stop(self, *_: object) -> None:
+        if self._stopped_at is None:
+            self._stopped_at = time.monotonic()
+        self._engine.interrupt()
         self._stop.set()
         self._wake.set()
 
@@ -75,9 +83,11 @@ class Service:
                 mode_label(self._engine.simulate),
             )
             raise
-        versions = self._engine.check_versions()
+        # Served first: a supervisor must find the service up while a
+        # target that does not answer is still being waited for.
         if self._http is not None:
             self._http.start()
+        versions = self._engine.check_versions()
         self._announce(versions)
         try:
             self._diagnose()
@@ -100,7 +110,14 @@ class Service:
             restored = True
             if self._config.restore_on_exit:
                 logger.info("Stopping: giving back what Waitarr owns.")
-                restored = self._engine.restore_all()
+                spent = (
+                    0.0
+                    if self._stopped_at is None
+                    else time.monotonic() - self._stopped_at
+                )
+                restored = self._engine.restore_all(
+                    budget=max(_STOP_BUDGET - spent, 0.0)
+                )
             if self._http is not None:
                 self._http.stop()
             logger.info("Stopped.")

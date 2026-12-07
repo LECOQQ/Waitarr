@@ -115,6 +115,8 @@ class FailingDiagnosisEngine:
         self.stop_after = stop_after
         self.ticks = 0
         self.restored = False
+        self.interrupted = False
+        self.budget: float | None = None
         self.service: Service | None = None
 
     def load(self) -> None:
@@ -131,9 +133,62 @@ class FailingDiagnosisEngine:
         if self.ticks >= self.stop_after and self.service is not None:
             self.service.stop()
 
-    def restore_all(self) -> bool:
+    def interrupt(self) -> None:
+        self.interrupted = True
+
+    def restore_all(self, *, budget: float | None = None) -> bool:
         self.restored = True
+        self.budget = budget
         return True
+
+
+def test_stop_interrupts_the_engine_and_bounds_the_restore(tmp_path):
+    engine = FailingDiagnosisEngine(RuntimeError("diagnosis bug"), 1)
+    config = load(tmp_path, MINIMAL + '\n[http]\nlisten = ""\n')
+    service = Service(config, engine)  # type: ignore[arg-type]
+    engine.service = service
+    assert service.run() == 0
+    assert engine.interrupted
+    assert engine.budget is not None
+    assert 0 <= engine.budget <= 25
+
+
+def test_a_target_the_stop_had_no_time_to_restore_stays_in_the_state_file(
+    tmp_path, monkeypatch
+):
+    from tests.fakes import (
+        THROTTLE,
+        UNTHROTTLED,
+        FakeSource,
+        FakeTarget,
+        MemoryStore,
+        make_engine,
+        playback,
+    )
+    from waitarr.core.engine import TargetBinding
+
+    source = FakeSource()
+    source.sessions = [playback()]
+    target = FakeTarget("main")
+    store = MemoryStore()
+    engine = make_engine(
+        sources=[source],
+        targets=[TargetBinding(target, THROTTLE)],
+        store=store,
+    )
+    config = load(tmp_path, MINIMAL + '\n[http]\nlisten = ""\n')
+    service = Service(config, engine)
+    run_tick = engine.tick
+
+    def tick_then_stop() -> None:
+        run_tick()
+        service.stop()
+
+    engine.tick = tick_then_stop  # type: ignore[method-assign]
+    monkeypatch.setattr("waitarr.service._STOP_BUDGET", 0.0)
+    assert service.run() == 1
+    assert target.state != UNTHROTTLED
+    assert "main" in str(store.document)
 
 
 def test_a_failing_diagnosis_does_not_end_the_loop(tmp_path, caplog):
@@ -204,3 +259,141 @@ def test_a_failing_save_at_shutdown_leaves_targets_held_and_stops_http(
     assert store.document["targets"]["main"]["ownership"] == "engaged"  # type: ignore[index]
     errors = [r.getMessage() for r in caplog.records if r.levelname == "ERROR"]
     assert sum("No space left on device" in m for m in errors) == 2
+
+
+# -- a target that accepts the connection and never answers ------------------
+
+_MUTE_TIMEOUT = 1.0
+
+
+@pytest.fixture
+def mute_target_url():
+    import socket
+    import threading
+
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))
+    server.listen(16)
+    port = server.getsockname()[1]
+    held: list[socket.socket] = []
+    closing = threading.Event()
+
+    def accept() -> None:
+        while not closing.is_set():
+            try:
+                held.append(server.accept()[0])
+            except OSError:
+                return
+
+    thread = threading.Thread(target=accept, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{port}"
+    # close() does not wake a blocked accept(): connect once to release it.
+    closing.set()
+    try:
+        socket.create_connection(("127.0.0.1", port), timeout=2).close()
+    except OSError:
+        pass
+    thread.join(5)
+    server.close()
+    for connection in held:
+        connection.close()
+
+
+def _frozen_engine(url: str):
+    from qbit_core import QbitConfig
+
+    from tests.fakes import THROTTLE, FakeSource, make_engine
+    from waitarr.adapters.qbittorrent import QbittorrentTarget
+    from waitarr.core.engine import TargetBinding
+
+    target = QbittorrentTarget(
+        "main",
+        QbitConfig(host=url, username="admin", password="x"),
+        read_only=False,
+        timeout=_MUTE_TIMEOUT,
+    )
+    return make_engine(
+        sources=[FakeSource()], targets=[TargetBinding(target, THROTTLE)]
+    )
+
+
+def test_a_tick_on_a_silent_target_lasts_about_its_timeout(mute_target_url):
+    import time
+
+    engine = _frozen_engine(mute_target_url)
+    engine.load()
+    started = time.monotonic()
+    engine.tick()
+    assert time.monotonic() - started < _MUTE_TIMEOUT * 4
+
+
+def test_a_silent_target_delays_neither_healthz_nor_the_exit(
+    tmp_path, mute_target_url
+):
+    import threading
+    import time
+
+    import requests
+
+    engine = _frozen_engine(mute_target_url)
+    config = load(tmp_path, MINIMAL + '\n[http]\nlisten = "127.0.0.1:0"\n')
+    service = Service(config, engine, build_surface(config, engine))
+    assert service._http is not None
+    url = f"http://127.0.0.1:{service._http.port}/healthz"
+    result: list[int] = []
+    runner = threading.Thread(target=lambda: result.append(service.run()))
+    started = time.monotonic()
+    runner.start()
+    try:
+        served = None
+        while served is None and time.monotonic() - started < 30:
+            try:
+                requests.get(url, timeout=1)
+                served = time.monotonic() - started
+            except requests.RequestException:
+                time.sleep(0.02)
+        assert served is not None
+        assert served < _MUTE_TIMEOUT * 2
+        time.sleep(_MUTE_TIMEOUT / 2)  # a read of the target is under way
+        stopped = time.monotonic()
+        service.stop()
+        runner.join(_MUTE_TIMEOUT * 10)
+        assert not runner.is_alive()
+        assert time.monotonic() - stopped < _MUTE_TIMEOUT * 4
+    finally:
+        service.stop()
+        runner.join(_MUTE_TIMEOUT * 10)
+    assert result == [0]
+
+
+def test_healthz_is_served_before_the_versions_are_checked(tmp_path):
+    import requests
+
+    from tests.fakes import THROTTLE, FakeSource, FakeTarget, make_engine
+    from waitarr.core.engine import TargetBinding
+
+    engine = make_engine(
+        sources=[FakeSource()],
+        targets=[TargetBinding(FakeTarget("main"), THROTTLE)],
+    )
+    config = load(tmp_path, MINIMAL + '\n[http]\nlisten = "127.0.0.1:0"\n')
+    service = Service(config, engine, build_surface(config, engine))
+    assert service._http is not None
+    url = f"http://127.0.0.1:{service._http.port}/healthz"
+    seen: list[object] = []
+    check_versions = engine.check_versions
+
+    def probe_then_check() -> dict:
+        # The version checks may wait on a target: /healthz must answer now.
+        try:
+            # 503 is fine: no tick has run yet; only an answer counts.
+            seen.append(requests.get(url, timeout=3).status_code)
+        except requests.RequestException as error:
+            seen.append(error)
+        service.stop()
+        return check_versions()
+
+    engine.check_versions = probe_then_check  # type: ignore[method-assign]
+    assert service.run() == 0
+    assert seen in ([200], [503])

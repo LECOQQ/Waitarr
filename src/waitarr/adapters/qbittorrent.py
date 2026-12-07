@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -89,24 +90,75 @@ class QbittorrentTarget:
         self._timeout = timeout
         self._connect = connect or _connect
         self._client: Any = None
+        self._worker: threading.Thread | None = None
 
     @property
     def name(self) -> str:
         return self._name
 
     def version(self) -> ServiceVersion:
+        return self._within_timeout(self._version)
+
+    def diagnose(self) -> list[Diagnostic]:
+        return self._within_timeout(self._diagnose)
+
+    def read(self) -> TargetState:
+        return self._within_timeout(self._read)
+
+    def apply(self, state: TargetState) -> None:
+        self._within_timeout(lambda: self._apply(state))
+
+    def _within_timeout[T](self, operation: Callable[[], T]) -> T:
+        """Run one call to qBittorrent, giving up after `timeout` seconds
+        in all: connection, login and the retries of the client library
+        included, which the request timeout alone does not bound.
+
+        The abandoned call ends on its own. Only one is ever under way:
+        until it ends, the next ones are refused at once, so a target that
+        does not answer costs one timeout, not one per call, and nothing
+        written later can overtake a newer call."""
+        if self._worker is not None and self._worker.is_alive():
+            raise ServiceUnavailable(
+                f"{self._name}: still waiting for an earlier call"
+            )
+        outcome: list[tuple[bool, Any]] = []
+
+        def run() -> None:
+            try:
+                outcome.append((True, operation()))
+            except BaseException as error:  # noqa: BLE001 -- re-raised below
+                outcome.append((False, error))
+
+        worker = threading.Thread(
+            target=run, name=f"waitarr-{self._name}", daemon=True
+        )
+        self._worker = worker
+        worker.start()
+        worker.join(self._timeout)
+        if not outcome:
+            # A session that hung is not worth keeping.
+            self._client = None
+            raise ServiceUnavailable(
+                f"{self._name}: no answer within {self._timeout:g}s"
+            )
+        succeeded, value = outcome[0]
+        if succeeded:
+            return value
+        raise value
+
+    def _version(self) -> ServiceVersion:
         client = self._session()
         version, api = self._call(
             lambda: (client.app_version(), client.app_web_api_version())
         )
         return ServiceVersion("qBittorrent", str(version), str(api))
 
-    def diagnose(self) -> list[Diagnostic]:
+    def _diagnose(self) -> list[Diagnostic]:
         client = self._session()
         preferences = self._call(lambda: client.app_preferences())
         return diagnose_preferences(self._name, preferences)
 
-    def read(self) -> TargetState:
+    def _read(self) -> TargetState:
         client = self._session()
         settings = self._call(lambda: read_transfer_settings(client))
         alternative = settings.alternative_limits
@@ -115,13 +167,13 @@ class QbittorrentTarget:
             limits=Limits(alternative.download, alternative.upload),
         )
 
-    def apply(self, state: TargetState) -> None:
+    def _apply(self, state: TargetState) -> None:
         if self._read_only:
             raise WriteForbidden(
                 f"{self._name}: observation mode refused a write"
             )
         client = self._session()
-        current = self.read()
+        current = self._read()
         if current.limits != state.limits:
             limits = SpeedLimits(state.limits.download, state.limits.upload)
             self._call(lambda: set_alternative_limits(client, limits))

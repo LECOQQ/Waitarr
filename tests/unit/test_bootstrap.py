@@ -110,6 +110,14 @@ def test_the_configured_strategy_picks_the_policy(tmp_path, monkeypatch):
     assert build_policy(other) is chosen
 
 
+def test_a_tick_is_given_the_poll_interval_as_its_budget(tmp_path):
+    path = tmp_path / "waitarr.toml"
+    text = 'poll_interval = "7s"\n' + CONFIG.format(mode="observe", extra="")
+    path.write_text(text, encoding="utf-8")
+    built = build_engine(load_config(path, SECRETS))
+    assert built._tick_budget == 7.0
+
+
 @pytest.mark.parametrize(
     ("policy", "required"),
     [('[policy]\nlibraries = ["Library-1"]\n\n', True), ("", False)],

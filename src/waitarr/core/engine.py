@@ -225,6 +225,7 @@ class Engine:
         clock: Callable[[], datetime] = utc_now,
         task_hosts: Sequence[TaskBinding] = (),
         sleep: Callable[[float], None] = time.sleep,
+        tick_budget: float | None = None,
     ) -> None:
         if not sources:
             raise ValueError("at least one activity source is required")
@@ -248,6 +249,10 @@ class Engine:
         self._trackers: dict[str, _Tracker] = {}
         self._wrote: set[str] = set()
         self._answered: set[str] = set()
+        # Seconds one tick may spend before the targets it has not reached
+        # wait for the next one; None never cuts a tick short.
+        self._tick_budget = tick_budget
+        self._interrupted = threading.Event()
         self._lock = threading.Lock()
         self._runtime = _Runtime(
             services={
@@ -458,8 +463,14 @@ class Engine:
             if key not in listed
         ]
 
+    def interrupt(self) -> None:
+        """Ask the tick under way to leave the targets it has not reached
+        for the restore that follows; callable from any thread."""
+        self._interrupted.set()
+
     def tick(self) -> None:
         now = self._clock()
+        started = time.monotonic()
         self._wrote.clear()
         self._answered.clear()
         playbacks = self._read_playbacks(now)
@@ -500,12 +511,24 @@ class Engine:
                     if name.startswith(_TASK_HOLD)
                 },
             )
+            left: list[str] = []
             for binding in self._targets:
+                if self._out_of_time(started):
+                    left.append(binding.target.name)
+                    continue
                 demand = result.demands[binding.target.name]
                 self._tick_target(binding, demand, now)
             for task_binding in self._task_hosts:
+                if self._out_of_time(started):
+                    left.append(task_binding.host.name)
+                    continue
                 demand = result.demands[_TASK_HOLD + task_binding.host.name]
                 self._tick_tasks(task_binding, demand, now)
+            if left and not self._interrupted.is_set():
+                logger.warning(
+                    "The tick ran out of time: %s left for the next one.",
+                    ", ".join(left),
+                )
             self._save()
         self._publish_health(now)
         with self._lock:
@@ -517,10 +540,19 @@ class Engine:
             healthy=status.healthy, message=self._summary(status)
         )
 
-    def restore_all(self) -> bool:
+    def _out_of_time(self, started: float) -> bool:
+        if self._interrupted.is_set():
+            return True
+        return (
+            self._tick_budget is not None
+            and time.monotonic() - started >= self._tick_budget
+        )
+
+    def restore_all(self, *, budget: float | None = None) -> bool:
         """Give back every target Waitarr owns. Returns whether all were
         restored (or owned nothing); a target that cannot be read keeps
-        its record, so the next start restores it."""
+        its record, so the next start restores it. Once `budget` seconds
+        are spent, the ones not yet reached are left to the next start."""
         if self._simulate:
             for binding in self._targets:
                 record = self._record(binding.target.name)
@@ -541,10 +573,23 @@ class Engine:
             return True
         complete = True
         now = self._clock()
+        began = time.monotonic()
+
+        def spent() -> bool:
+            return budget is not None and time.monotonic() - began >= budget
+
         for binding in self._targets:
             target = binding.target
             record = self._record(target.name)
             if not holds_target(record):
+                continue
+            if spent():
+                complete = False
+                logger.error(
+                    "%s: no time left to restore it; the state file keeps "
+                    "what to restore at the next start.",
+                    target.name,
+                )
                 continue
             observed = self._read_target(target, now)
             if observed is None:
@@ -567,6 +612,19 @@ class Engine:
             shown = step.write if landed and step.write else observed
             self._publish_target(target.name, step.action, shown, now)
         for task_binding in self._task_hosts:
+            if spent() and any(
+                holds_task(record)
+                for record in self._task_records(
+                    task_binding.host.name
+                ).values()
+            ):
+                complete = False
+                logger.error(
+                    "%s: no time left to restore its tasks; the state file "
+                    "keeps what to restore at the next start.",
+                    task_binding.host.name,
+                )
+                continue
             try:
                 if not self._restore_tasks(task_binding, now):
                     complete = False
