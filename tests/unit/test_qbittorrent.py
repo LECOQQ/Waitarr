@@ -217,6 +217,23 @@ def test_a_qbittorrent_api_error_becomes_service_unavailable():
     assert "APIConnectionError" in str(caught.value)
 
 
+def test_a_published_error_names_the_target_and_never_its_address(caplog):
+    fake = FakeQbit()
+    fake.error = qbittorrentapi.APIConnectionError(
+        "HTTPConnectionPool(host='qbit.example', port=9091): Max retries"
+    )
+    with caplog.at_level("DEBUG", logger="waitarr"):
+        with pytest.raises(ServiceUnavailable) as caught:
+            target(fake).read()
+    message = str(caught.value)
+    assert "main" in message
+    assert "APIConnectionError" in message
+    assert "qbit.example" not in message
+    assert "9091" not in message
+    assert "qbit:8080" not in message
+    assert "qbit.example" in caplog.text
+
+
 def test_an_api_error_forces_a_reconnect_on_the_next_call():
     connections = []
 
