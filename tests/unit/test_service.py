@@ -1,8 +1,11 @@
 import logging
 
+import pytest
+
 from tests.unit.test_config import MINIMAL, load
 from waitarr.bootstrap import build_surface
 from waitarr.core.model import Diagnostic, DiagnosticSeverity
+from waitarr.core.ports import WriteRefused
 from waitarr.service import Service
 
 LAN = Diagnostic(
@@ -91,3 +94,53 @@ def test_a_diagnostic_that_disappears_is_logged_as_resolved(tmp_path, caplog):
         service._diagnose()
         service._diagnose()
     assert _messages(caplog) == [f"No longer the case: {LAN.message}"]
+
+
+class FailingDiagnosisEngine:
+    simulate = False
+
+    def __init__(self, error: Exception, stop_after: int = 2) -> None:
+        self.error = error
+        self.stop_after = stop_after
+        self.ticks = 0
+        self.restored = False
+        self.service: Service | None = None
+
+    def load(self) -> None:
+        pass
+
+    def check_versions(self) -> dict:
+        return {}
+
+    def diagnose(self) -> list[Diagnostic]:
+        raise self.error
+
+    def tick(self) -> None:
+        self.ticks += 1
+        if self.ticks >= self.stop_after and self.service is not None:
+            self.service.stop()
+
+    def restore_all(self) -> bool:
+        self.restored = True
+        return True
+
+
+def test_a_failing_diagnosis_does_not_end_the_loop(tmp_path, caplog):
+    engine = FailingDiagnosisEngine(RuntimeError("diagnosis bug"))
+    config = load(tmp_path, MINIMAL + '\n[http]\nlisten = ""\n')
+    service = Service(config, engine)  # type: ignore[arg-type]
+    engine.service = service
+    with caplog.at_level(logging.INFO, logger="waitarr"):
+        assert service.run() == 0
+    assert engine.ticks == 2
+    assert engine.restored
+    assert "Diagnosis failed; retrying at the next check." in _messages(caplog)
+
+
+def test_a_refused_write_in_diagnosis_still_stops_the_daemon(tmp_path):
+    engine = FailingDiagnosisEngine(WriteRefused("read-only"))
+    config = load(tmp_path, MINIMAL + '\n[http]\nlisten = ""\n')
+    service = Service(config, engine)  # type: ignore[arg-type]
+    with pytest.raises(WriteRefused):
+        service.run()
+    assert engine.restored

@@ -79,8 +79,8 @@ class Service:
         if self._http is not None:
             self._http.start()
         self._announce(versions)
-        self._diagnose()
         try:
+            self._diagnose()
             while not self._stop.is_set():
                 try:
                     self._engine.tick()
@@ -121,7 +121,15 @@ class Service:
 
     def _diagnose(self) -> None:
         self._last_diagnosis = time.monotonic()
-        found = self._engine.diagnose()
+        try:
+            found = self._engine.diagnose()
+        except WriteRefused:
+            logger.critical("A read-only target was asked to write: stopping.")
+            raise
+        except Exception:
+            # Same net as the tick: a bug must not end the loop.
+            logger.exception("Diagnosis failed; retrying at the next check.")
+            return
         for diagnostic in found:
             if diagnostic in self._diagnostics:
                 continue
