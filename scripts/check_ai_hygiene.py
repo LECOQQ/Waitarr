@@ -155,7 +155,7 @@ _SPEC_CITATION_LOOKBACK = 2
 
 # Documentation published to users. `control-plane-leak` applies here and
 # nowhere else: source code may legitimately name the control-plane.
-PUBLIC_DOC_PREFIXES = ("docs/", "README.md", "PHILOSOPHY.md", "CONTRIBUTING.md")
+PUBLIC_DOC_PREFIXES = ("docs/", "README", "PHILOSOPHY.md", "CONTRIBUTING.md")
 
 PRAGMA = "ai-hygiene: allow-"
 

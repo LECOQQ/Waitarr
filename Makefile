@@ -14,7 +14,7 @@ IMAGE ?= waitarr:local
 PLATFORMS ?= linux/amd64,linux/arm64
 
 .PHONY: help doctor info install hooks-install sync run format format-check typecheck lint test \
-	test-docker check check-fast check-versions check-docs check-ai check-agents secrets sast \
+	test-docker check check-fast check-versions check-docs check-translation check-ai check-agents secrets sast \
 	deps-audit vulns social-preview check-image image image-multiarch ci \
 	ci-entrypoint clean
 
@@ -105,6 +105,9 @@ check-versions: ## qa: Verify the project version and the Python and Poetry pins
 check-docs: ## qa: Verify every Markdown link and repo-anchored path resolves
 	@python3 scripts/check_doc_links.py
 
+check-translation: ## qa: Verify README.fr.md names the README.md it translates
+	@python3 scripts/check_readme_translation.py
+
 check-ai: ## qa: Enforce commit provenance, no generated artefacts, house style
 	@python3 scripts/check_ai_hygiene.py
 
@@ -172,7 +175,7 @@ check-fast: sync ## qa: Fast checkpoint: lint, types and hermetic tests
 	@$(MAKE) test
 
 check: ## qa: Run every required check (no Docker) -- the push/PR gate
-	@$(MAKE) sync lint test check-versions check-docs check-ai check-agents
+	@$(MAKE) sync lint test check-versions check-docs check-translation check-ai check-agents
 
 social-preview: ## dev: Render docs/assets/social-preview.png from the logo (needs ImageMagick with Pango)
 	@bash scripts/render_social_preview.sh

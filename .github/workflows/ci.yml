@@ -85,6 +85,10 @@ jobs:
         run: |
           make check-fast
 
+      - name: Check the README translation
+        run: |
+          make check-translation
+
       - name: Audit commit subjects of the pull request
         env:
           BASE_REF: ${{ github.base_ref }}

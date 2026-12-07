@@ -53,3 +53,8 @@ def test_a_human_co_author_stays_legitimate():
     assert check_commit_provenance.offending_lines(message) == []
     pattern = HYGIENE_RULES["agent-co-author"].pattern
     assert not pattern.search("Co-Authored-By: Jane Doe <jane@example.com>")
+
+
+def test_a_translated_readme_is_scanned_for_control_plane_leaks():
+    rule = HYGIENE_RULES["control-plane-leak"]
+    assert check_ai_hygiene._in_scope(rule, Path("README.fr.md"))
