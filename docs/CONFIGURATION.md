@@ -78,7 +78,11 @@ whose folders could not be read yet, has no library.
 
 A session whose server is already transcoding or remuxing, before the
 client reports any item, counts as a stream being prepared (shown as such
-in the logs, `check` and `/healthz`). It names no item, so it is kept
+in the logs, `check` and `/healthz`) while the session itself is live: its
+last activity is less than a minute old, since a job can outlive its
+session's activity. A missing or unreadable date is not live, and the
+Jellyfin server's clock must be right: one more than a minute slow would
+ignore a real stream being prepared. It names no item, so it is kept
 unless an allow-list on the item (`libraries`, `media_types`) is set;
 the user and the ignore-lists apply as usual. It ends with the server's
 job, and the usual release delay follows.

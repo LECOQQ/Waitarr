@@ -86,15 +86,19 @@ def session(
     episode: int | None = None,
     path: str | None = None,
     transcoding: bool = False,
+    idle_for: float = 0.0,
 ) -> dict[str, Any]:
-    """A /Sessions entry; `title=None` gives an idle session and
-    `transcoding` adds the `TranscodingInfo` of a running ffmpeg job."""
+    """A /Sessions entry; `title=None` gives an idle session,
+    `transcoding` adds the `TranscodingInfo` of a running ffmpeg job and
+    `idle_for` is the seconds since the session's last activity."""
+    last_activity = datetime.now(UTC) - timedelta(seconds=idle_for)
     entry: dict[str, Any] = {
         "Id": session_id,
         "UserName": user,
         "DeviceName": device,
         "Client": client,
         "PlayState": {"IsPaused": paused},
+        "LastActivityDate": last_activity.strftime("%Y-%m-%dT%H:%M:%S.%f0Z"),
     }
     if title is not None:
         item: dict[str, Any] = {"Name": title, "Type": item_type}

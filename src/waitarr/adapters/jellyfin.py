@@ -4,8 +4,10 @@ host of scheduled tasks (`/ScheduledTasks`)."""
 from __future__ import annotations
 
 import logging
+import re
 import time
 from collections.abc import Callable, Mapping, Sequence
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -28,6 +30,23 @@ logger = logging.getLogger("waitarr")
 # How long the library folders (`/Library/VirtualFolders`) are trusted
 # before they are read again: libraries change rarely, a tick is 15 s.
 LIBRARY_REFRESH_SECONDS = 600.0
+
+# How recent a session's last activity must be for an idle session with a
+# transcoding job to count as a stream being prepared: a client playing
+# reports every few seconds, so a minute is several missed reports.
+LIVE_SESSION_SECONDS = 60.0
+
+
+def _parse_instant(raw: object) -> datetime | None:
+    """A Jellyfin timestamp (ISO 8601, `Z`, up to 7 fractional digits)."""
+    if not isinstance(raw, str):
+        return None
+    text = re.sub(r"(\.\d{6})\d+", r"\1", raw.strip().replace("Z", "+00:00"))
+    try:
+        moment = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
 
 
 class _JellyfinClient:
@@ -133,6 +152,7 @@ class JellyfinSource(_JellyfinClient):
         timeout: float = 10.0,
         session: requests.Session | None = None,
         monotonic: Callable[[], float] = time.monotonic,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         require_libraries: bool = False,
     ) -> None:
         super().__init__(
@@ -144,6 +164,7 @@ class JellyfinSource(_JellyfinClient):
             session=session,
         )
         self._monotonic = monotonic
+        self._clock = clock
         # The playback filter names libraries: until the folders have been
         # read once, a playback cannot be placed, so the source is
         # unavailable rather than silently reporting no library.
@@ -210,7 +231,9 @@ class JellyfinSource(_JellyfinClient):
         if not isinstance(item, Mapping):
             # The server starts a job (`TranscodingInfo`) before the
             # client reports the item it plays.
-            if not session.get("TranscodingInfo"):
+            # `TranscodingInfo` can outlive its job on an idle session,
+            # so the session must also be live.
+            if not session.get("TranscodingInfo") or not self._is_live(session):
                 return None
             return Playback(
                 source=self._name,
@@ -236,6 +259,22 @@ class JellyfinSource(_JellyfinClient):
             paused=paused,
             libraries=self._libraries_of(_text(item.get("Path"))),
         )
+
+    def _is_live(self, session: Mapping[str, Any]) -> bool:
+        """Whether the session was active within `LIVE_SESSION_SECONDS`
+        (the later of its last activity and playback check-in); a missing
+        or unreadable date is not live."""
+        latest = max(
+            (
+                moment
+                for key in ("LastActivityDate", "LastPlaybackCheckIn")
+                if (moment := _parse_instant(session.get(key))) is not None
+            ),
+            default=None,
+        )
+        if latest is None:
+            return False
+        return (self._clock() - latest).total_seconds() <= LIVE_SESSION_SECONDS
 
     def _refresh_folders(self) -> None:
         """Read each library's name and folders, at most every
