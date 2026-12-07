@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -23,6 +24,8 @@ from waitarr.core.model import (
     TargetState,
 )
 from waitarr.core.ports import ServiceUnavailable, WriteRefused
+
+logger = logging.getLogger("waitarr")
 
 __all__ = [
     "READ_METHODS",
@@ -139,9 +142,12 @@ class QbittorrentTarget:
                 raise
             # A failed call may mean an expired session: reconnect next time.
             self._client = None
+            # The raw message can carry the address (host, port); it goes
+            # to the debug log only, never to the published message.
+            logger.debug("%s: qBittorrent call failed: %r", self._name, error)
             raise ServiceUnavailable(
-                f"qBittorrent at {self._config.host}: "
-                f"{type(error).__name__}: {error}"
+                f"{self._name}: qBittorrent call failed "
+                f"({type(error).__name__})"
             ) from error
 
 
