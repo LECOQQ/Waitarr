@@ -638,3 +638,53 @@ def test_unreadable_library_folders_with_libraries_keep_a_held_target():
             engine.tick()
         assert target.state == HELD
         assert not engine.status().healthy
+
+
+class SlowTarget(FakeTarget):
+    def __init__(self, name):
+        super().__init__(name)
+        self.reads = 0
+
+    def read(self):
+        import time
+
+        self.reads += 1
+        time.sleep(0.15)
+        return super().read()
+
+
+def _slow_world(**kwargs):
+    source = FakeSource()
+    source.sessions = [playback()]
+    targets = [SlowTarget("main"), SlowTarget("second")]
+    engine = make_engine(
+        sources=[source],
+        targets=[TargetBinding(t, THROTTLE) for t in targets],
+        **kwargs,
+    )
+    engine.load()
+    return engine, targets
+
+
+def test_a_tick_out_of_time_leaves_the_last_targets_to_the_next_one():
+    engine, (first, second) = _slow_world(tick_budget=0.05)
+    engine.tick()
+    assert (first.reads, second.reads) == (2, 0)
+    assert second.state == UNTHROTTLED
+
+
+def test_an_interrupted_tick_reaches_no_target():
+    engine, targets = _slow_world()
+    engine.interrupt()
+    engine.tick()
+    assert [t.reads for t in targets] == [0, 0]
+
+
+def test_a_restore_out_of_time_keeps_the_last_targets_for_the_next_start():
+    engine, (first, second) = _slow_world()
+    engine.tick()
+    assert (first.state, second.state) == (HELD, HELD)
+    assert not engine.restore_all(budget=0.05)
+    assert (first.state, second.state) == (UNTHROTTLED, HELD)
+    assert engine.restore_all()
+    assert second.state == UNTHROTTLED
