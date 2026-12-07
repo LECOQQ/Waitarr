@@ -1,8 +1,11 @@
+import errno
+import fcntl
 import json
+import os
 
 import pytest
 
-from waitarr.adapters.state_file import JsonStateFile
+from waitarr.adapters.state_file import JsonStateFile, StateFileInUseError
 from waitarr.core.records import StateDocumentError
 
 
@@ -29,8 +32,8 @@ def test_saving_replaces_the_previous_content_and_leaves_no_temporary_file(
     store = JsonStateFile(tmp_path / "state.json")
     store.save({"a": 1})
     store.save({"b": 2})
-    assert store.load() == {"b": 2}
     assert [p.name for p in tmp_path.iterdir()] == ["state.json"]
+    assert store.load() == {"b": 2}
 
 
 def test_a_failed_save_keeps_the_old_file_and_cleans_up(tmp_path):
@@ -78,3 +81,29 @@ def test_an_unreadable_file_is_refused_with_its_path(tmp_path, make_unreadable):
     make_unreadable(path)
     with pytest.raises(StateDocumentError, match=str(path)):
         JsonStateFile(path).load()
+
+
+def test_a_second_handle_on_the_same_path_is_refused(tmp_path):
+    holder = JsonStateFile(tmp_path / "state.json")
+    holder.load()
+    with pytest.raises(StateFileInUseError, match="one process per state file"):
+        JsonStateFile(tmp_path / "state.json").load()
+
+
+@pytest.mark.parametrize("code", [errno.ENOLCK, errno.EOPNOTSUPP])
+def test_a_file_system_without_locks_warns_and_loads(
+    tmp_path, monkeypatch, caplog, code
+):
+    def unsupported(descriptor, operation):
+        raise OSError(code, os.strerror(code))
+
+    monkeypatch.setattr(fcntl, "flock", unsupported)
+    store = JsonStateFile(tmp_path / "state.json")
+    assert store.load() == {}
+    assert "cannot lock" in caplog.text
+
+
+def test_a_handle_can_load_again_while_it_holds_the_lock(tmp_path):
+    store = JsonStateFile(tmp_path / "state.json")
+    store.load()
+    assert store.load() == {}
