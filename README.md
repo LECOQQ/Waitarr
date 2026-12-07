@@ -188,6 +188,7 @@ or singled out; see [the configuration reference](docs/CONFIGURATION.md#-policy)
 
 **What if Waitarr dies while throttling?** Start it again: it gives the
 speed back. `waitarr restore --yes` does it without starting the service.
+Run one process per state file: a second one is refused.
 
 ## 🛠️ Development
 

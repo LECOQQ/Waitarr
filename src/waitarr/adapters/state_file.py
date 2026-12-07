@@ -2,25 +2,69 @@
 
 from __future__ import annotations
 
+import errno
+import fcntl
 import json
+import logging
 import os
 import tempfile
 from pathlib import Path
 
 from waitarr.core.records import StateDocumentError
 
-__all__ = ["JsonStateFile"]
+_LOG = logging.getLogger("waitarr")
+
+__all__ = ["JsonStateFile", "StateFileInUseError"]
+
+
+class StateFileInUseError(StateDocumentError):
+    """Another process holds the state file."""
 
 
 class JsonStateFile:
     def __init__(self, path: Path) -> None:
         self._path = path
+        self._lock: int | None = None
 
     @property
     def path(self) -> Path:
         return self._path
 
+    def _acquire(self) -> None:
+        """Take the exclusive lock, once, and keep it until the process ends.
+
+        Two processes on one file would each record the other's throttle as
+        a human one, and the speed would never be given back.
+        """
+        if self._lock is not None:
+            return
+        lock_path = self._path.with_name(self._path.name + ".lock")
+        try:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            descriptor = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+        except OSError as error:
+            _LOG.warning("Cannot open %s (%s): no lock.", lock_path, error)
+            return
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as error:
+            os.close(descriptor)
+            if error.errno in (errno.EWOULDBLOCK, errno.EAGAIN):
+                raise StateFileInUseError(
+                    f"{self._path} is in use by another process; run one "
+                    "process per state file"
+                ) from error
+            _LOG.warning(
+                "This file system cannot lock %s (%s): running unlocked; "
+                "run one process per state file.",
+                lock_path,
+                error,
+            )
+            return
+        self._lock = descriptor
+
     def load(self) -> dict[str, object]:
+        self._acquire()
         try:
             text = self._path.read_text(encoding="utf-8")
         except FileNotFoundError:

@@ -45,3 +45,7 @@ engine does the I/O around it.
 - A crash between "decided" and "written" is repaired at the next start.
 - A corrupt state file stops Waitarr instead of guessing what to give
   back.
+- One process per state file: an exclusive `flock` on `<state>.lock`,
+  taken when the file is first read and kept until the process ends,
+  refuses a second one. Two engines would each take the other's throttle
+  for a human's.
