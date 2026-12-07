@@ -555,6 +555,18 @@ def test_the_next_episode_is_logged(caplog):
     )
 
 
+def test_a_stream_being_prepared_is_logged_as_such_then_as_its_item(caplog):
+    caplog.set_level("INFO", logger="waitarr")
+    w = World(simulate=True)
+    w.source.sessions = [playback(title=None, preparing=True, client=None)]
+    w.tick()
+    w.source.sessions = [playback(client=None)]
+    w.tick()
+    lines = _messages(caplog)
+    assert "Session: alice started a stream being prepared (device-1)." in lines
+    assert 'Session: alice now plays "A film" (device-1).' in lines
+
+
 def test_diagnostics_are_kept_for_the_status():
     from waitarr.core.model import Diagnostic
 

@@ -143,6 +143,21 @@ def test_health_lists_the_sessions_being_watched_to_the_token_holder(make_rig):
     assert {"device", "client"} <= set(session)
 
 
+def test_health_flags_a_stream_being_prepared_to_the_token_holder(make_rig):
+    rig = make_rig(token="hook-token")
+    rig.source.sessions = [
+        playback("alice", device="tv", title=None, preparing=True)
+    ]
+    rig.tick()
+    (session,) = rig.health(token="hook-token").json()["sessions"]
+    assert session["preparing"] is True
+    assert (session["user"], session["device"], session["title"]) == (
+        "alice",
+        "tv",
+        None,
+    )
+
+
 @pytest.mark.parametrize("sent", [None, "wrong"])
 def test_health_keeps_who_watches_what_from_a_caller_without_the_token(
     make_rig, sent

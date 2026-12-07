@@ -91,3 +91,25 @@ def test_an_item_in_several_libraries_is_ignored_if_any_is_ignored():
         libraries=["library-2"], ignore_libraries=["library-4"]
     )
     assert not both.matches(item)
+
+
+def test_a_stream_being_prepared_counts_without_an_allow_list_on_the_item():
+    prep = playback(media_type=None, title=None, preparing=True)
+    assert PlaybackFilter.build().matches(prep)
+    assert PlaybackFilter.build(ignore_libraries=["Music"]).matches(prep)
+    assert PlaybackFilter.build(users=["alice"]).matches(prep)
+    assert not PlaybackFilter.build(users=["bob"]).matches(prep)
+    assert not PlaybackFilter.build(ignore_devices=["device-1"]).matches(prep)
+
+
+def test_a_stream_being_prepared_waits_for_the_item_when_it_is_allow_listed():
+    prep = playback(media_type=None, title=None, preparing=True)
+    assert not PlaybackFilter.build(libraries=["library-1"]).matches(prep)
+    assert not PlaybackFilter.build(media_types=["Movie"]).matches(prep)
+
+
+def test_a_stream_being_prepared_is_described_as_such():
+    prep = playback(
+        "alice", device="tv", client=None, title=None, preparing=True
+    )
+    assert prep.describe() == "alice: stream being prepared (tv)"

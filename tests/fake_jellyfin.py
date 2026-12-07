@@ -85,8 +85,10 @@ def session(
     season: int | None = None,
     episode: int | None = None,
     path: str | None = None,
+    transcoding: bool = False,
 ) -> dict[str, Any]:
-    """A /Sessions entry; `title=None` gives an idle session."""
+    """A /Sessions entry; `title=None` gives an idle session and
+    `transcoding` adds the `TranscodingInfo` of a running ffmpeg job."""
     entry: dict[str, Any] = {
         "Id": session_id,
         "UserName": user,
@@ -105,6 +107,8 @@ def session(
         if path is not None:
             item["Path"] = path
         entry["NowPlayingItem"] = item
+    if transcoding:
+        entry["TranscodingInfo"] = {"IsVideoDirect": True, "Framerate": 0.5}
     return entry
 
 

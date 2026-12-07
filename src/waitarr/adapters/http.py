@@ -130,6 +130,7 @@ def status_document(
                 "device": p.device,
                 "client": p.client,
                 "paused": p.paused,
+                "preparing": p.preparing,
             }
             for p in status.playbacks
         ],
