@@ -3,6 +3,7 @@ Jellyfin), the engine driven tick by tick on a fake clock."""
 
 from __future__ import annotations
 
+import os
 from urllib.parse import urlsplit
 
 import pytest
@@ -121,7 +122,10 @@ def test_a_second_engine_restores_what_a_crashed_one_left(
     jellyfin.sessions = [session()]
     first.tick()
     assert Snapshot.take(admin).throttled
-    del first  # abandoned: no restore_all, no shutdown
+    # Abandoned: no restore_all, no shutdown. A dead process frees its lock;
+    # a same-process stand-in has to close the descriptor itself.
+    os.close(first.store._lock)
+    del first
     jellyfin.sessions = []
     clock.advance(AFTER_DELAY)
     second = make_rig(clock=clock)

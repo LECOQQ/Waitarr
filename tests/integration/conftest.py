@@ -148,12 +148,13 @@ class Rig:
             read_only=simulate,
             timeout=3,
         )
+        self.store = JsonStateFile(state_path)
         self.engine = make_engine(
             sources=[self.source],
             targets=[TargetBinding(self.target, THROTTLE)],
             task_hosts=[TaskBinding(self.tasks, TASKS)],
             policy=GlobalHysteresisPolicy(release_after=RELEASE_AFTER),
-            store=JsonStateFile(state_path),
+            store=self.store,
             notifier=self.notifier,
             heartbeat=self.heartbeat,
             simulate=simulate,
