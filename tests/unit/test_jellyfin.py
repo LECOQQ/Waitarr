@@ -1,5 +1,6 @@
 import json
 import urllib.request
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -67,6 +68,42 @@ def test_a_transcoding_session_without_an_item_is_a_stream_being_prepared(
         (),
     )
     assert folder_reads(jellyfin) == []
+
+
+def test_a_stale_transcoding_session_without_an_item_is_not_counted(jellyfin):
+    jellyfin.sessions = [
+        session("stale", title=None, transcoding=True, idle_for=5 * 3600),
+        session("edge", title=None, transcoding=True, idle_for=300),
+        session("live", title=None, transcoding=True, idle_for=20),
+        session("paused", paused=True, idle_for=5 * 3600),
+    ]
+    assert [p.session_id for p in source(jellyfin).playbacks()] == [
+        "live",
+        "paused",
+    ]
+
+
+def test_a_transcoding_session_is_live_up_to_sixty_seconds(jellyfin):
+    now = datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC)
+    sessions = []
+    for name, age in (("inside", 59), ("outside", 61)):
+        entry = session(name, title=None, transcoding=True)
+        entry["LastActivityDate"] = (now - timedelta(seconds=age)).isoformat()
+        sessions.append(entry)
+    jellyfin.sessions = sessions
+    reader = source(jellyfin, clock=lambda: now)
+    assert [p.session_id for p in reader.playbacks()] == ["inside"]
+
+
+def test_a_transcoding_session_without_a_readable_date_is_not_counted(
+    jellyfin,
+):
+    gone = session("gone", title=None, transcoding=True)
+    del gone["LastActivityDate"]
+    junk = session("junk", title=None, transcoding=True)
+    junk["LastActivityDate"] = "yesterday"
+    jellyfin.sessions = [gone, junk]
+    assert source(jellyfin).playbacks() == []
 
 
 def test_a_transcoding_session_with_an_item_is_an_ordinary_playback(jellyfin):
