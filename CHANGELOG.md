@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.4.0](https://github.com/LECOQQ/Waitarr/compare/v0.3.1...v0.4.0) (2026-12-07)
+
+
+### Features
+
+* **jellyfin:** count a stream being prepared as activity ([2cc6ee4](https://github.com/LECOQQ/Waitarr/commit/2cc6ee44c6c024cd5d06c523e671db00303d5c40))
+* **service:** warn when the Jellyfin webhook is on but never arrives ([9f98992](https://github.com/LECOQQ/Waitarr/commit/9f98992d9f95b6c3081cd88e22ada46f0dbb46ce))
+
+
+### Bug Fixes
+
+* **ci:** upload the full OSV scan results to code scanning ([2802185](https://github.com/LECOQQ/Waitarr/commit/2802185402b5cbcf59325cbf2832d553caf4891a))
+* **cli:** make check report the step the engine would take ([7f804f9](https://github.com/LECOQQ/Waitarr/commit/7f804f96fc772912606e7bc70c861d7438825801))
+* **engine:** finish the shutdown restore when a state save fails ([c20e627](https://github.com/LECOQQ/Waitarr/commit/c20e6270076431b9670c928424dac5fa67468221))
+* **engine:** publish service health once per tick from the outage start ([0636595](https://github.com/LECOQQ/Waitarr/commit/0636595cb66b6211ae3c56d5d3b70206bd5411d4))
+* **jellyfin:** mark the source unavailable without library folders ([26c9594](https://github.com/LECOQQ/Waitarr/commit/26c95944b8f0935b4729e5a75c13aa45fd18fe1d))
+* **qbittorrent:** keep the target address out of published errors ([db330d7](https://github.com/LECOQQ/Waitarr/commit/db330d73799753f443bab6ead1f84d97b56fa4a2))
+* **qbittorrent:** read torrents as snapshots in observation mode ([1d5f8c2](https://github.com/LECOQQ/Waitarr/commit/1d5f8c2332c9aa7ea252ad6697d325f5534cdd88))
+* **service:** bound every target call, tick and shutdown ([0e4bd0b](https://github.com/LECOQQ/Waitarr/commit/0e4bd0b0394cf032315c79d9b6264ca52a5cd8f0))
+* **service:** keep the loop alive when the diagnosis fails ([a4ae3f2](https://github.com/LECOQQ/Waitarr/commit/a4ae3f2e101befef31ea3d6f20fb0ef123e8e4c2))
+* **state:** refuse a second process on the same state file ([9b45576](https://github.com/LECOQQ/Waitarr/commit/9b4557634ba9ab630aa8193c425b8af2b53483f3))
+* **state:** refuse an unreadable state file with its path ([8e8de44](https://github.com/LECOQQ/Waitarr/commit/8e8de44093fce5751b3f782bc554101783b759da))
+
+
+### Performance Improvements
+
+* **image:** ship the standard library and dependencies compiled ([60ba700](https://github.com/LECOQQ/Waitarr/commit/60ba700ef7eaae5803129a3c7a4f2919987086c8))
+
 ## [0.3.1](https://github.com/LECOQQ/Waitarr/compare/v0.3.0...v0.3.1) (2026-12-07)
 
 
