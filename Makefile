@@ -98,8 +98,9 @@ test-docker: sync ## qa: Run the integration suite against a disposable qBittorr
 	fi; \
 	exit $$status
 
-check-versions: ## qa: Verify pyproject.toml, the Release Please manifest and the files it rewrites agree
+check-versions: ## qa: Verify the project version and the Python and Poetry pins agree across the files that carry them
 	@python3 scripts/check_version_sync.py
+	@python3 scripts/check_tool_versions.py
 
 check-docs: ## qa: Verify every Markdown link and repo-anchored path resolves
 	@python3 scripts/check_doc_links.py

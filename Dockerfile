@@ -2,8 +2,10 @@
 # installs. Two stages: Poetry and the build tooling never reach the
 # runtime image, which receives a ready virtualenv at the same path.
 #
-# Renovate keeps the digest current; the tag says what it is. The Python
-# version moves with the integration and publish jobs (renovate.json).
+# Renovate keeps the digest current; the tag says what it is and follows
+# .python-version, as the integration and publish jobs do (renovate.json;
+# `make check-versions` refuses a copy that differs). Poetry is the version
+# of .poetry-version, not whatever PyPI serves today.
 ARG PYTHON_IMAGE=python:3.15-slim@sha256:63bb298d2b7b88f176f51b5189f54ce6535c997682ea70885d2132f5d473a8a5
 
 FROM ${PYTHON_IMAGE} AS builder
@@ -12,7 +14,7 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1
 
 WORKDIR /build
-COPY pyproject.toml poetry.lock README.md LICENSE ./
+COPY .poetry-version pyproject.toml poetry.lock README.md LICENSE ./
 COPY src ./src
 
 # The locked versions, not whatever PyPI resolves today: Poetry installs
@@ -21,7 +23,7 @@ ENV VIRTUAL_ENV=/opt/waitarr \
     PATH=/opt/waitarr/bin:$PATH \
     POETRY_VIRTUALENVS_CREATE=false \
     POETRY_NO_INTERACTION=1
-RUN pip install "poetry>=2,<3" \
+RUN pip install "poetry==$(cat .poetry-version)" \
     && python -m venv /opt/waitarr \
     && poetry install --only main --no-root \
     && /opt/waitarr/bin/pip install --no-deps . \

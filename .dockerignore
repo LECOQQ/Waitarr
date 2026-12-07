@@ -1,5 +1,6 @@
-# Only pyproject.toml, poetry.lock, README.md, LICENSE and src/ build the
-# image. Everything else bloats the context or leaks local state into it.
+# Only pyproject.toml, poetry.lock, .poetry-version, README.md, LICENSE and
+# src/ build the image. Everything else bloats the context or leaks local
+# state into it.
 
 # Secrets and local configuration
 .env
