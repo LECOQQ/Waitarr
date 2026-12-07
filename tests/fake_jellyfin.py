@@ -135,6 +135,7 @@ class FakeJellyfin:
         self.writes: list[tuple[str, str]] = []  # (method, path)
         self.sessions: list[dict[str, Any]] = []
         self.libraries: dict[str, list[str]] = {}  # name -> folders
+        self.plugins: list[dict[str, Any]] = []  # what `/Plugins` lists
         self.failing = False  # answer HTTP 500 to everything
         self.requests: list[tuple[str, str]] = []  # (path, token seen)
         fake = self
@@ -285,6 +286,8 @@ class FakeJellyfin:
             self._reply(handler, 403, {"error": "forbidden"})
         elif path == "/Sessions":
             self._reply(handler, 200, self.sessions)
+        elif path == "/Plugins":
+            self._reply(handler, 200, self.plugins)
         elif path == "/ScheduledTasks":
             body = (
                 self.raw_tasks

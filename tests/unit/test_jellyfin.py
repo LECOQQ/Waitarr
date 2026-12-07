@@ -456,6 +456,35 @@ def test_a_read_only_client_refuses_every_method_but_get_at_the_wire(
     assert jellyfin.writes == []
 
 
+def test_the_webhook_plugin_is_found_when_installed_and_active(jellyfin):
+    jellyfin.plugins = [
+        {"Name": "Other", "Status": "Active"},
+        {"Name": "Webhook", "Status": "Active"},
+    ]
+    assert source(jellyfin).webhook_plugin_active() is True
+
+
+@pytest.mark.parametrize(
+    "plugins",
+    [
+        [],
+        [{"Name": "Other", "Status": "Active"}],
+        [{"Name": "Webhook", "Status": "Disabled"}],
+    ],
+)
+def test_the_webhook_plugin_is_not_active_when_absent_or_disabled(
+    jellyfin, plugins
+):
+    jellyfin.plugins = plugins
+    assert source(jellyfin).webhook_plugin_active() is False
+
+
+def test_an_unreadable_plugin_list_is_service_unavailable(jellyfin):
+    jellyfin.failing = True
+    with pytest.raises(ServiceUnavailable):
+        source(jellyfin).webhook_plugin_active()
+
+
 def test_a_read_only_host_still_reads(jellyfin):
     assert [t.key for t in tasks_host(jellyfin, read_only=True).tasks()] == [
         "RefreshLibrary",

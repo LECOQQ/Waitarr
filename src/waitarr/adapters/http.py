@@ -35,6 +35,8 @@ _QUERY = re.compile(r"\?\S*")
 _URL = re.compile(r"https?://[^\s)]*[^\s).,;]")
 # A webhook flood costs at most one extra poll per this many seconds.
 _WEBHOOK_MIN_INTERVAL = 5.0
+# A refused token is warned about at most once per this many seconds.
+_REFUSAL_LOG_INTERVAL = 60.0
 # The server thread wakes this often when nothing arrives: `stop` does not
 # wait for it, it wakes the thread itself.
 _IDLE_WAKEUP = 1.0
@@ -237,6 +239,7 @@ class HttpSurface:
                     self.headers.get("X-Waitarr-Token"),
                     parse_qs(parts.query).get("token", [None])[0],
                 ):
+                    surface._warn_refused()
                     self._reply(401, {"error": "bad or missing token"})
                     return
                 surface._nudge()
@@ -281,6 +284,8 @@ class HttpSurface:
         self._webhook = webhook_enabled
         self._token = webhook_token
         self._last_nudge: float | None = None
+        self._refused_at: float | None = None
+        self._refused = 0
         self._nudge_lock = threading.Lock()
         self._server = ThreadingHTTPServer((host, port), Handler)
         self._server.daemon_threads = True
@@ -306,6 +311,24 @@ class HttpSurface:
                 return
             self._last_nudge = now
         self._wake()
+
+    def _warn_refused(self) -> None:
+        now = time.monotonic()
+        with self._nudge_lock:
+            self._refused += 1
+            if (
+                self._refused_at is not None
+                and now - self._refused_at < _REFUSAL_LOG_INTERVAL
+            ):
+                return
+            self._refused_at = now
+            count, self._refused = self._refused, 0
+        logger.warning(
+            "%d webhook call(s) refused since the last warning: bad or "
+            "missing token; check the token header of the Jellyfin "
+            "destination.",
+            count,
+        )
 
     def _holds_token(self, header: str | None) -> bool:
         """The token is the key to the detail of `/healthz`: without a

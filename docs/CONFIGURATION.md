@@ -136,6 +136,11 @@ Start* and *Playback Stop*. With `WAITARR_WEBHOOK_TOKEN` set, send it
 as the `X-Waitarr-Token` header or `?token=`. The body is ignored: the
 webhook only wakes the loop ([ADR 0010](adr/0010-polling-first-webhook-as-nudge.md)).
 
+With the webhook on, Waitarr checks at startup that the plugin is active and,
+once per run, logs a warning when a playback found by polling had no webhook
+within 30 s; a refused token is logged at most once a minute. These are log
+lines only.
+
 ## 🔔 `[notify]`
 
 | Key | Default | Meaning |
