@@ -80,6 +80,18 @@ def test_a_clock_set_back_does_not_reopen_a_disabled_start_window():
     )
 
 
+def test_a_stream_being_prepared_counts_only_during_its_start_window():
+    clock = FakeClock()
+    prep = replace(
+        playback(title=None, preparing=True),
+        first_seen=clock() - timedelta(seconds=179),
+    )
+    f = PlaybackFilter.build()
+    assert f.matches(prep, clock())
+    clock.advance(1)
+    assert not f.matches(prep, clock())
+
+
 def test_filters_are_case_insensitive():
     f = PlaybackFilter.build(
         users=["Alice", "Bob"],

@@ -48,7 +48,7 @@ media_types = []      # e.g. ["Movie", "Episode"] to ignore music
 libraries = []        # only these Jellyfin libraries count, by name
 ignore_libraries = [] # e.g. ["Music"]
 count_paused = false  # a paused session keeps the throttle on
-start_window = "3m"   # a new session counts this long while paused, never played
+start_window = "3m"   # how long a new session counts while paused or preparing
 
 # The limits applied while throttling, as alternative speed limits.
 # Torrents stay connected and seeding, at a trickle. Never 0: to

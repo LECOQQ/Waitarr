@@ -129,6 +129,12 @@ class PlaybackFilter:
             and not self._starting(playback, now)
         ):
             return False
+        if (
+            playback.preparing
+            and playback.first_seen is not None
+            and not self._starting(playback, now)
+        ):
+            return False  # a stream that never became a playback
         user = (playback.user or "").casefold()
         if self.users and user not in self.users:
             return False
