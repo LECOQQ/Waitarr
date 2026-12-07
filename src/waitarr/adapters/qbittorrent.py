@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from qbit_core import QbitConfig, QbitCoreError, create_qbit_client
+from qbit_core.features.torrents import list_torrent_snapshots
 from qbit_core.features.transfer import (
     SpeedLimits,
     read_transfer_settings,
@@ -15,6 +16,7 @@ from qbit_core.features.transfer import (
     set_alternative_mode,
 )
 from qbit_core.qbit.client import is_qbit_error
+from qbit_core.shared.torrent_states import TorrentSnapshot
 
 from waitarr.core.model import (
     Diagnostic,
@@ -65,6 +67,10 @@ class ReadOnlyClient:
                 f"observation mode refused qBittorrent method {name!r}"
             )
         return getattr(self._client, name)
+
+    def torrent_snapshots(self) -> tuple[TorrentSnapshot, ...]:
+        # `torrents_info` is not a read method: its items keep the client.
+        return list_torrent_snapshots(self._client)
 
 
 class QbittorrentTarget:

@@ -1,6 +1,10 @@
+import sys
+import typing
+
 import pytest
 import qbittorrentapi
 from qbit_core import QbitConfig, QbitConnectionError
+from qbittorrentapi.definitions import ClientCache
 
 from waitarr.adapters import qbittorrent as adapter
 from waitarr.adapters.qbittorrent import (
@@ -110,6 +114,76 @@ def test_every_read_method_exists_on_the_real_client():
 
 def test_no_known_write_method_is_in_the_read_list():
     assert READ_METHODS.isdisjoint(WRITE_METHODS)
+
+
+def _classes_in(tp, module, seen=None):
+    """Every class a return type is made of: its arguments, and the
+    arguments of its generic bases (`TorrentInfoList` holds its items
+    only there)."""
+    seen = set() if seen is None else seen
+    if isinstance(tp, str | typing.ForwardRef):
+        name = tp if isinstance(tp, str) else tp.__forward_arg__
+        tp = getattr(sys.modules[module], name, None)
+    if tp is None or tp in seen:
+        return seen
+    seen.add(tp)
+    origin = typing.get_origin(tp) or tp
+    for arg in typing.get_args(tp):
+        _classes_in(arg, module, seen)
+    for base in getattr(origin, "__orig_bases__", ()):
+        _classes_in(base, origin.__module__, seen)
+    return seen
+
+
+def _returns_a_client_keeper(function):
+    returned = typing.get_type_hints(function)["return"]
+    return any(
+        isinstance(c, type) and issubclass(c, ClientCache)
+        for c in _classes_in(returned, function.__module__)
+    )
+
+
+def _keeps_a_client(method):
+    return _returns_a_client_keeper(getattr(qbittorrentapi.Client, method))
+
+
+def _own_public_methods():
+    return [
+        name
+        for name, member in vars(ReadOnlyClient).items()
+        if not name.startswith("_") and callable(member)
+    ]
+
+
+def test_no_read_method_returns_an_object_that_keeps_the_client():
+    # An item that keeps the client exposes stop() and delete(): it would
+    # carry a write past the allow-list. Torrents are read as snapshots.
+    assert not [m for m in sorted(READ_METHODS) if _keeps_a_client(m)]
+
+
+def test_no_own_method_of_the_guard_returns_an_object_keeping_the_client():
+    own = _own_public_methods()
+    assert own
+    assert not [
+        m for m in own if _returns_a_client_keeper(getattr(ReadOnlyClient, m))
+    ]
+
+
+def test_the_client_keeping_check_sees_a_torrent_list():
+    assert _keeps_a_client("torrents_info")
+
+
+def test_torrents_are_read_as_frozen_snapshots_through_the_guard():
+    class FakeWithTorrents(FakeQbit):
+        def torrents_info(self, **kwargs):
+            return [{"hash": "abc", "name": "n", "state": "uploading"}]
+
+    fake = FakeWithTorrents()
+    client = ReadOnlyClient(fake)
+    (snapshot,) = client.torrent_snapshots()
+    assert (snapshot.hash, snapshot.state) == ("abc", "uploading")
+    with pytest.raises(WriteForbidden):
+        _ = client.torrents_info
 
 
 @pytest.mark.parametrize("method", WRITE_METHODS)
