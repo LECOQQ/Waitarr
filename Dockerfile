@@ -6,7 +6,7 @@
 # .python-version, as the integration and publish jobs do (renovate.json;
 # `make check-versions` refuses a copy that differs). Poetry is the version
 # of .poetry-version, not whatever PyPI serves today.
-ARG PYTHON_IMAGE=python:3.15-slim@sha256:63bb298d2b7b88f176f51b5189f54ce6535c997682ea70885d2132f5d473a8a5
+ARG PYTHON_IMAGE=python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
 
 FROM ${PYTHON_IMAGE} AS builder
 
