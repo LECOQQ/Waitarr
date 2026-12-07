@@ -483,6 +483,7 @@ class Engine:
                 )
         else:
             self._activity_unknown = False
+            playbacks = self._remember(playbacks, now)
             self._log_playback_changes(playbacks)
             names = [b.target.name for b in self._targets]
             names += [_TASK_HOLD + b.host.name for b in self._task_hosts]
@@ -1272,6 +1273,27 @@ class Engine:
                 )
             )
         tracker.error = error
+
+    def _remember(
+        self, playbacks: Sequence[Playback], now: datetime
+    ) -> list[Playback]:
+        """Stamp each session with when it was first seen and whether it
+        was ever seen playing, from the sessions of the previous tick. Kept
+        in memory only: a restart starts every session's window again."""
+        stamped = []
+        for playback in playbacks:
+            previous = self._sessions.get(
+                (playback.source, playback.session_id)
+            )
+            stamped.append(
+                replace(
+                    playback,
+                    first_seen=previous.first_seen if previous else now,
+                    played=(previous is not None and previous.played)
+                    or not (playback.paused or playback.preparing),
+                )
+            )
+        return stamped
 
     def _log_playback_changes(self, playbacks: Sequence[Playback]) -> None:
         """One line per session change, so every decision logged next is

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
 
 __all__ = [
@@ -55,6 +56,10 @@ class Playback:
     `preparing` is a stream the server is still setting up (a transcode
     or remux started, no item reported yet): it names no item, so no
     title, type or library.
+
+    `first_seen` and `played` are the engine's memory of the session, not
+    the source's: when it was first observed, and whether it was ever
+    observed playing (an item, not paused). A source leaves them unset.
     """
 
     source: str
@@ -68,6 +73,8 @@ class Playback:
     paused: bool
     libraries: tuple[str, ...] = ()
     preparing: bool = False
+    first_seen: datetime | None = None
+    played: bool = False
 
     def describe(self) -> str:
         who = self.user or "someone"

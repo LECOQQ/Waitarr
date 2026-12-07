@@ -63,6 +63,7 @@ per second.
 | `libraries` | `[]` | `WAITARR_LIBRARIES` | Only items from these Jellyfin libraries count, by name. Empty: all. |
 | `ignore_libraries` | `[]` | `WAITARR_IGNORE_LIBRARIES` | Items from these libraries never count (e.g. `"Music"`). |
 | `count_paused` | `false` | `WAITARR_COUNT_PAUSED` | Whether a paused session keeps the throttle on (`true` / `false`). |
+| `start_window` | `"3m"` | `WAITARR_START_WINDOW` | How long a new session counts while it is reported paused and has never played: clients often report a session paused while they buffer. After it, or once the session has played, `count_paused` decides. The window covers 3 minutes and `release_after` extends the hold past it, which spans starts of up to about 4 minutes. `"0s"` turns it off. Waitarr keeps this per session in memory only, so a restart gives every session its window again. |
 
 A list variable is comma separated (`WAITARR_IGNORE_CLIENTS=Finamp,Jellyfin
 Media Player`) and replaces the file's list; left empty, the file decides.

@@ -527,7 +527,7 @@ def test_each_session_change_is_logged_just_before_the_decision(caplog):
     release = next(
         i for i, m in enumerate(lines) if "[observe] would release" in m
     )
-    assert started < resumed == throttle - 1
+    assert started == throttle - 1 < resumed
     assert resumed < paused < stopped < release
     assert lines[release - 1] == "No session is playing anything."
     assert lines[release].endswith("-- no counted playback for 10m15s.")
@@ -700,3 +700,29 @@ def test_a_restore_out_of_time_keeps_the_last_targets_for_the_next_start():
     assert (first.state, second.state) == (UNTHROTTLED, HELD)
     assert engine.restore_all()
     assert second.state == UNTHROTTLED
+
+
+def test_a_session_that_starts_paused_counts_until_the_start_window_ends():
+    w = World()
+    w.source.sessions = [playback(paused=True)]
+    w.tick()
+    assert w.target.state == HELD
+    w.tick(120)
+    assert w.target.writes == [HELD]
+    w.tick(60)
+    w.tick(180)
+    assert w.target.state == UNTHROTTLED
+
+
+def test_a_session_that_played_then_paused_follows_count_paused():
+    w = World()
+    w.source.sessions = [playback()]
+    w.tick()
+    w.source.sessions = [playback(paused=True)]
+    w.tick(30)  # paused inside its start window, yet it had played
+    w.tick(60)
+    w.tick(150)  # past the window, and more than release_after since
+    assert w.target.state == UNTHROTTLED  # the last time it counted
+    w.source.sessions = [playback(paused=True, session_id="s2")]
+    w.tick()
+    assert w.target.state == HELD

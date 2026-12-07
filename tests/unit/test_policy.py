@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import timedelta
 
 from tests.fakes import FakeClock, playback
@@ -51,6 +52,32 @@ def test_paused_sessions_do_not_count_by_default():
     )
     counted = _policy(count_paused=True).decide(paused, ["a"], clock(), {})
     assert counted.demands["a"].throttle
+
+
+def test_a_paused_session_never_seen_playing_counts_during_its_start_window():
+    clock = FakeClock()
+    new = playback(paused=True)
+    new = replace(new, first_seen=clock() - timedelta(seconds=179))
+    f = PlaybackFilter.build()
+    assert f.matches(new, clock())
+    clock.advance(1)
+    assert not f.matches(new, clock())
+    played = replace(new, first_seen=clock(), played=True)
+    assert not f.matches(played, clock())
+    assert not PlaybackFilter.build(start_window=timedelta(0)).matches(
+        replace(new, first_seen=clock()), clock()
+    )
+
+
+def test_a_clock_set_back_does_not_reopen_a_disabled_start_window():
+    clock = FakeClock()
+    new = replace(
+        playback(paused=True), first_seen=clock() + timedelta(seconds=30)
+    )
+    assert PlaybackFilter.build().matches(new, clock())
+    assert not PlaybackFilter.build(start_window=timedelta(0)).matches(
+        new, clock()
+    )
 
 
 def test_filters_are_case_insensitive():
