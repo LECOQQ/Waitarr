@@ -1,9 +1,20 @@
+import errno
 import logging
 
 import pytest
 
+from tests.fakes import (
+    THROTTLE,
+    UNTHROTTLED,
+    FakeSource,
+    FakeTarget,
+    MemoryStore,
+    make_engine,
+    playback,
+)
 from tests.unit.test_config import MINIMAL, load
 from waitarr.bootstrap import build_surface
+from waitarr.core.engine import TargetBinding
 from waitarr.core.model import Diagnostic, DiagnosticSeverity
 from waitarr.core.ports import WriteRefused
 from waitarr.service import Service
@@ -144,3 +155,52 @@ def test_a_refused_write_in_diagnosis_still_stops_the_daemon(tmp_path):
     with pytest.raises(WriteRefused):
         service.run()
     assert engine.restored
+
+
+class StubSurface:
+    port = 0
+
+    def __init__(self) -> None:
+        self.stopped = False
+
+    def start(self) -> None:
+        pass
+
+    def stop(self) -> None:
+        self.stopped = True
+
+
+def test_a_failing_save_at_shutdown_leaves_targets_held_and_stops_http(
+    tmp_path, caplog
+):
+    source = FakeSource()
+    source.sessions = [playback()]
+    targets = [FakeTarget("main")]
+    store = MemoryStore()
+    engine = make_engine(
+        sources=[source],
+        targets=[TargetBinding(t, THROTTLE) for t in targets],
+        store=store,
+    )
+    surface = StubSurface()
+    config = load(tmp_path, MINIMAL + '\n[http]\nlisten = ""\n')
+    service = Service(config, engine, lambda _wake: surface)
+    run_tick = engine.tick
+
+    def tick_then_fill_the_disk() -> None:
+        run_tick()
+
+        def full(_document: dict[str, object]) -> None:
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+        store.save = full  # type: ignore[method-assign]
+        service.stop()
+
+    engine.tick = tick_then_fill_the_disk  # type: ignore[method-assign]
+    with caplog.at_level(logging.INFO, logger="waitarr"):
+        assert service.run() == 1
+    assert surface.stopped
+    assert all(t.state != UNTHROTTLED for t in targets)
+    assert store.document["targets"]["main"]["ownership"] == "engaged"  # type: ignore[index]
+    errors = [r.getMessage() for r in caplog.records if r.levelname == "ERROR"]
+    assert sum("No space left on device" in m for m in errors) == 2

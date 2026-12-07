@@ -551,15 +551,37 @@ class Engine:
                 continue
             step = restore(record, observed)
             self._log_step(target.name, step, observed, None, binding)
-            landed = self._execute(target, step, now)
+            try:
+                landed = self._execute(target, step, now)
+            except OSError as error:
+                complete = False
+                self._restore_not_saved(target.name, error)
+                continue
             complete = complete and landed
             shown = step.write if landed and step.write else observed
             self._publish_target(target.name, step.action, shown, now)
         for task_binding in self._task_hosts:
-            if not self._restore_tasks(task_binding, now):
+            try:
+                if not self._restore_tasks(task_binding, now):
+                    complete = False
+            except OSError as error:
                 complete = False
-        self._save()
+                self._restore_not_saved(task_binding.host.name, error)
+        try:
+            self._save()
+        except OSError as error:
+            complete = False
+            self._restore_not_saved("Restore", error)
         return complete
+
+    @staticmethod
+    def _restore_not_saved(name: str, error: OSError) -> None:
+        logger.error(
+            "%s: cannot save the state file (%s); the next start "
+            "takes over from the file.",
+            name,
+            error,
+        )
 
     # -- status ------------------------------------------------------------
 
