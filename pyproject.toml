@@ -31,7 +31,7 @@ python = "^3.12"
 requests = "^2.32"
 typer = ">=0.12,<1"
 packaging = ">=24"
-qbit-ops = ">=0.7,<0.8"
+qbit-ops = ">=0.7.2,<0.8"
 
 [tool.poetry.scripts]
 waitarr = "waitarr.cli:main"
