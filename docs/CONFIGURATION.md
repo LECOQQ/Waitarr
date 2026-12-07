@@ -76,6 +76,13 @@ come from `/Library/VirtualFolders`, read when something plays and at
 most every 10 minutes, never per item. A file outside every library, or
 whose folders could not be read yet, has no library.
 
+A session whose server is already transcoding or remuxing, before the
+client reports any item, counts as a stream being prepared (shown as such
+in the logs, `check` and `/healthz`). It names no item, so it is kept
+unless an allow-list on the item (`libraries`, `media_types`) is set;
+the user and the ignore-lists apply as usual. It ends with the server's
+job, and the usual release delay follows.
+
 Names compare case-insensitively. A session without a user name (or
 library) is excluded by an allow-list and kept by an ignore-list. The choice is
 explained in [ADR 0007](adr/0007-playback-filter.md).

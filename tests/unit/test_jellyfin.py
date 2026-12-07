@@ -52,6 +52,36 @@ def test_sessions_without_a_now_playing_item_are_ignored(jellyfin):
     assert [p.session_id for p in source(jellyfin).playbacks()] == ["busy"]
 
 
+def test_a_transcoding_session_without_an_item_is_a_stream_being_prepared(
+    jellyfin,
+):
+    jellyfin.sessions = [
+        session("prep", user="alice", device="tv", title=None, transcoding=True)
+    ]
+    (playback,) = source(jellyfin).playbacks()
+    assert playback.preparing is True
+    assert (playback.user, playback.device) == ("alice", "tv")
+    assert (playback.title, playback.media_type, playback.libraries) == (
+        None,
+        None,
+        (),
+    )
+    assert folder_reads(jellyfin) == []
+
+
+def test_a_transcoding_session_with_an_item_is_an_ordinary_playback(jellyfin):
+    jellyfin.sessions = [session("a", transcoding=True)]
+    (playback,) = source(jellyfin).playbacks()
+    assert playback.preparing is False
+    assert playback.title == "A film"
+
+
+def test_a_direct_play_session_is_not_preparing(jellyfin):
+    jellyfin.sessions = [session("a")]
+    (playback,) = source(jellyfin).playbacks()
+    assert playback.preparing is False
+
+
 def test_an_episode_title_names_series_season_and_episode(jellyfin):
     jellyfin.sessions = [
         session(

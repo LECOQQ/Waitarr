@@ -1414,6 +1414,8 @@ def _describe_progress(task: ScheduledTask) -> str:
 def _session_line(playback: Playback, verb: str) -> str:
     who = playback.user or "someone"
     what = f'"{playback.title}"' if playback.title else "something"
+    if playback.preparing:
+        what = "a stream being prepared"
     where = " on ".join(p for p in (playback.device, playback.client) if p)
     return f"{who} {verb} {what}" + (f" ({where})" if where else "")
 
