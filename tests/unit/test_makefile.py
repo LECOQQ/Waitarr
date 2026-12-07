@@ -16,6 +16,8 @@ REQUIRED = {
     "secrets",
     "check-docs",
     "check-ai",
+    "check-versions",
+    "check-agents",
     "build",
     "check-dist",
     "check-image",
