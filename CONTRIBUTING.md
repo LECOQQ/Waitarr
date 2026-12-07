@@ -16,6 +16,8 @@ make check
 - 🧯 An unreadable state means no action.
 - 🔒 No secret in a config file, a log line or an error message.
 - 🧩 The core knows no service; a new one is a new adapter.
+- 🇫🇷 A change to `README.md` goes into `README.fr.md` too; then
+  `python3 scripts/check_readme_translation.py --update` refreshes its marker.
 
 ## 📝 Commits
 

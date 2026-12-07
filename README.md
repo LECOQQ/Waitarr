@@ -2,6 +2,8 @@
   <img src="docs/assets/waitarr-logo.png" alt="Waitarr logo: a cartoon turtle in a cinema armchair with popcorn, in front of a play button" width="200">
 </p>
 
+<p align="center"><a href="README.fr.md">🇫🇷 Français</a></p>
+
 <h1 align="center">Waitarr</h1>
 
 <p align="center">
