@@ -32,6 +32,7 @@ __all__ = [
     "StateStore",
     "TaskHost",
     "ThrottleTarget",
+    "WebhookPluginReader",
     "WriteRefused",
 ]
 
@@ -68,6 +69,17 @@ class LibraryReader(Protocol):
 
     @property
     def libraries_unreadable(self) -> bool: ...
+
+
+@runtime_checkable
+class WebhookPluginReader(Protocol):
+    """An `ActivitySource` that can say whether the server's webhook
+    plugin is installed and active."""
+
+    @property
+    def name(self) -> str: ...
+
+    def webhook_plugin_active(self) -> bool: ...
 
 
 class ThrottleTarget(Protocol):

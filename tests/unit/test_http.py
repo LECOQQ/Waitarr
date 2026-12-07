@@ -430,6 +430,26 @@ def test_the_webhook_token_never_reaches_the_log(make_rig, caplog):
     assert not any("UNMISTAKABLE" in r.getMessage() for r in caplog.records)
 
 
+def test_a_refused_token_is_warned_about_at_most_once_a_minute(
+    make_rig, caplog
+):
+    caplog.set_level("WARNING", logger="waitarr")
+    rig = make_rig(webhook=True, token="UNMISTAKABLE-TOKEN")
+    for _ in range(3):
+        requests.post(
+            rig.base + "/hooks/jellyfin?token=UNMISTAKABLE-WRONG", timeout=3
+        )
+    refusals = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert len(refusals) == 1
+    assert "UNMISTAKABLE" not in refusals[0].getMessage()
+    rig.surface._refused_at -= 61
+    requests.post(rig.base + "/hooks/jellyfin", timeout=3)
+    refusals = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert len(refusals) == 2
+    assert refusals[0].getMessage().startswith("1 webhook call(s) refused")
+    assert refusals[1].getMessage().startswith("3 webhook call(s) refused")
+
+
 def test_health_lists_the_warnings_found_at_the_last_check(make_rig):
     from waitarr.core.model import Diagnostic, DiagnosticSeverity
 
