@@ -25,6 +25,7 @@ from waitarr.config import (
 from waitarr.core.engine import TaskBinding
 from waitarr.core.model import DiagnosticSeverity
 from waitarr.core.ports import ServiceUnavailable
+from waitarr.core.reconcile import TargetRecord, reconcile
 from waitarr.core.records import StateDocumentError
 from waitarr.core.units import format_limits
 
@@ -170,12 +171,22 @@ def check(config_path: ConfigOption = None) -> None:
             ok = False
             typer.echo(f"[FAIL] {binding.target.name}: {error}")
             continue
-        limits = binding.throttle_limits or state.limits
+        step = reconcile(
+            TargetRecord(),
+            state,
+            throttle=True,
+            throttle_limits=binding.throttle_limits,
+            simulate=True,
+        )
+        outcome = (
+            f"would throttle to {format_limits(step.write.limits)}"
+            if step.write is not None
+            else f"would not write ({step.action})"
+        )
         typer.echo(
             f"[OK  ] {binding.target.name}: alternative mode "
             f"{'on' if state.throttled else 'off'}, own alternative limits "
-            f"{format_limits(state.limits)}; would throttle to "
-            f"{format_limits(limits)}"
+            f"{format_limits(state.limits)}; if demand started: {outcome}"
         )
     for binding in engine.task_bindings:
         _echo_tasks(binding)

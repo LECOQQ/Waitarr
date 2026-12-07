@@ -16,7 +16,7 @@ from tests.fakes import (
 from waitarr import bootstrap, cli
 from waitarr.compatibility import Assessment, Verdict
 from waitarr.core.engine import TargetBinding, TaskBinding
-from waitarr.core.model import ServiceVersion
+from waitarr.core.model import ServiceVersion, TargetState
 from waitarr.core.policy import GlobalHysteresisPolicy
 
 CONFIG = """
@@ -34,7 +34,10 @@ username = "admin"
 
 
 class Wiring:
-    def __init__(self, tmp_path, monkeypatch, keys=("RefreshLibrary",)):
+    def __init__(
+        self, tmp_path, monkeypatch, keys=("RefreshLibrary",), target=None
+    ):
+        self.target = target or FakeTarget("main")
         self.config = tmp_path / "waitarr.toml"
         self.config.write_text(CONFIG, encoding="utf-8")
         monkeypatch.setenv("WAITARR_JELLYFIN_API_KEY", "k")
@@ -49,7 +52,7 @@ class Wiring:
         self.built.append(simulate)
         return make_engine(
             sources=[FakeSource()],
-            targets=[TargetBinding(FakeTarget("main"), THROTTLE)],
+            targets=[TargetBinding(self.target, THROTTLE)],
             policy=GlobalHysteresisPolicy(
                 release_after=config.policy.release_after
             ),
@@ -129,6 +132,20 @@ def test_check_assesses_each_service_by_its_configured_type(
     monkeypatch.setattr(cli, "assess", record)
     wiring.run("check")
     assert sorted(kinds) == ["deluge", "plex"]
+
+
+def test_check_says_a_throttled_target_would_be_yielded_to(
+    tmp_path, monkeypatch
+):
+    target = FakeTarget("main", state=TargetState(True, THROTTLE))
+    wiring = Wiring(tmp_path, monkeypatch, target=target)
+    result = wiring.run("check")
+    (line,) = [
+        ln for ln in result.output.splitlines() if "alternative mode" in ln
+    ]
+    assert "yield-already-throttled" in line
+    assert "would throttle" not in line
+    assert target.writes == []
 
 
 def test_check_never_writes_to_the_task_host(wiring):
