@@ -50,3 +50,10 @@ def test_an_unreadable_report_fails(tmp_path):
     path = tmp_path / "report.json"
     path.write_text("", encoding="utf-8")
     assert _run(path).returncode == 2
+
+
+def test_the_full_scan_uploads_its_sarif_to_code_scanning():
+    workflow = GATE.parents[1] / ".github" / "workflows" / "osv-scanner.yml"
+    text = workflow.read_text(encoding="utf-8")
+    job = text.split("  scan-scheduled:")[1].split("\n  scan-pr:")[0]
+    assert "upload-sarif: true" in job

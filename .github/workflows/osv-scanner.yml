@@ -29,10 +29,7 @@ jobs:
     with:
       scan-args: |-
         --lockfile=poetry.lock
-      # Code scanning needs GitHub Advanced Security on a private
-      # repository: the job log and its exit code carry the result until
-      # the repository is public.
-      upload-sarif: false
+      upload-sarif: true
 
   scan-pr:
     name: Scan (new in this PR)
