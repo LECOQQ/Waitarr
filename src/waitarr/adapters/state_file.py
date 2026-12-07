@@ -25,11 +25,21 @@ class JsonStateFile:
             text = self._path.read_text(encoding="utf-8")
         except FileNotFoundError:
             return {}
+        except (OSError, UnicodeDecodeError) as error:
+            raise StateDocumentError(
+                f"{self._path} cannot be read ({error}); check what it is "
+                "before moving it aside"
+            ) from error
         try:
             document = json.loads(text)
         except json.JSONDecodeError as error:
             raise StateDocumentError(
                 f"{self._path} is not valid JSON ({error}); move it aside "
+                "only after checking what it says Waitarr owns"
+            ) from error
+        except RecursionError as error:
+            raise StateDocumentError(
+                f"{self._path} is nested too deeply to read; move it aside "
                 "only after checking what it says Waitarr owns"
             ) from error
         if not isinstance(document, dict):

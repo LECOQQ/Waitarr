@@ -54,3 +54,27 @@ def test_a_json_document_that_is_not_an_object_is_refused(tmp_path):
     path.write_text("[1, 2]", encoding="utf-8")
     with pytest.raises(StateDocumentError, match="JSON object"):
         JsonStateFile(path).load()
+
+
+def _make_directory(path):
+    path.mkdir()
+
+
+def _make_non_utf8_file(path):
+    path.write_bytes(b"\xff\xfe{}")
+
+
+def _make_deeply_nested_file(path):
+    path.write_text("[" * 100_000, encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "make_unreadable",
+    [_make_directory, _make_non_utf8_file, _make_deeply_nested_file],
+    ids=["os-error", "not-utf-8", "too-deeply-nested"],
+)
+def test_an_unreadable_file_is_refused_with_its_path(tmp_path, make_unreadable):
+    path = tmp_path / "state.json"
+    make_unreadable(path)
+    with pytest.raises(StateDocumentError, match=str(path)):
+        JsonStateFile(path).load()
