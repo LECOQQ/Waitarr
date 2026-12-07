@@ -282,6 +282,76 @@ def test_a_failed_write_is_retried():
     assert w.target.state == HELD
 
 
+def test_a_refused_write_keeps_the_target_down_from_its_first_failure():
+    seen_mid_tick = []
+
+    class Watching(FakeTarget):
+        def apply(self, state):
+            seen_mid_tick.append(w.engine.status().services["main"])
+            super().apply(state)
+
+    w = World(failure_threshold=1, targets=[Watching("main")])
+    w.target.fail_writes = True
+    w.source.sessions = [playback()]
+    w.tick()
+    first = w.engine.status().services["main"].since
+    for _ in range(3):
+        w.tick()
+        status = w.engine.status()
+        health = status.services["main"]
+        assert health.reachable is False
+        assert health.since == first
+        assert health.error is not None
+        assert status.healthy is False
+    assert [h.reachable for h in seen_mid_tick[1:]] == [False] * 3
+    w.target.fail_writes = False
+    w.tick()
+    health = w.engine.status().services["main"]
+    assert health.reachable is True
+    assert health.error is None
+    assert w.engine.status().healthy is True
+
+
+def test_a_target_is_up_again_once_no_write_is_attempted_after_a_refusal():
+    w = World(failure_threshold=1)
+    w.target.fail_writes = True
+    w.source.sessions = [playback()]
+    w.tick()
+    w.tick()
+    assert w.engine.status().services["main"].reachable is False
+    w.target.fail_writes = False
+    w.target.state = TargetState(True, Limits(50_000, 50_000))
+    w.tick()
+    w.source.sessions = []
+    w.tick()
+    status = w.engine.status()
+    assert status.services["main"].reachable is True
+    assert status.services["main"].error is None
+    assert status.healthy is True
+
+
+def test_a_refused_target_stays_down_through_a_tick_that_does_not_read_it():
+    w = World(failure_threshold=1)
+    w.target.fail_writes = True
+    w.source.sessions = [playback()]
+    w.tick()
+    w.tick()
+    refused = w.engine.status().services["main"]
+    assert refused.reachable is False
+    w.source.down = True
+    w.tick()
+    health = w.engine.status().services["main"]
+    assert health.reachable is False
+    assert health.since == refused.since
+    w.source.down = False
+    w.target.fail_writes = False
+    w.target.state = TargetState(True, Limits(50_000, 50_000))
+    w.tick()
+    w.source.sessions = []
+    w.tick()
+    assert w.engine.status().services["main"].reachable is True
+
+
 def test_a_target_that_reads_but_refuses_writes_notifies_once():
     w = World(failure_threshold=1)
     w.target.fail_writes = True

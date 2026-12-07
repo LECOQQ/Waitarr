@@ -185,6 +185,7 @@ class _Tracker:
     notified: bool = False
     down_since: datetime | None = None
     last_logged_at: datetime | None = None
+    error: str | None = None
 
 
 @dataclass
@@ -245,6 +246,8 @@ class Engine:
         self._persisted: dict[str, object] = {}
         self._activity_unknown = False
         self._trackers: dict[str, _Tracker] = {}
+        self._wrote: set[str] = set()
+        self._answered: set[str] = set()
         self._lock = threading.Lock()
         self._runtime = _Runtime(
             services={
@@ -457,6 +460,8 @@ class Engine:
 
     def tick(self) -> None:
         now = self._clock()
+        self._wrote.clear()
+        self._answered.clear()
         playbacks = self._read_playbacks(now)
         if playbacks is None:
             if not self._activity_unknown:
@@ -502,6 +507,7 @@ class Engine:
                 demand = result.demands[_TASK_HOLD + task_binding.host.name]
                 self._tick_tasks(task_binding, demand, now)
             self._save()
+        self._publish_health(now)
         with self._lock:
             self._runtime.last_tick_at = now
             if playbacks is not None:
@@ -682,6 +688,7 @@ class Engine:
         if step.write is None:
             return True
         self._save()
+        self._wrote.add(target.name)
         try:
             target.apply(step.write)
             confirmed = target.read()
@@ -1112,6 +1119,8 @@ class Engine:
         self, name: str, now: datetime, *, write: bool = False
     ) -> None:
         tracker = self._tracker(name, write)
+        if not write:
+            self._answered.add(name)
         if tracker.notified:
             self._notifier.notify(
                 Notification(
@@ -1130,12 +1139,49 @@ class Engine:
         tracker.last_logged_at = None
         tracker.failures = 0
         tracker.notified = False
+        tracker.error = None
+
+    def _publish_health(self, now: datetime) -> None:
+        """Publish each service's health once per tick, from its trackers:
+        a read answered and a write refused in the same tick must not
+        flip it back and forth under a status view taken in between."""
         with self._lock:
-            health = self._runtime.services[name]
-            if health.reachable is not True:
-                self._runtime.services[name] = replace(
-                    health, reachable=True, error=None, since=now
-                )
+            for name, health in self._runtime.services.items():
+                trackers = [
+                    t
+                    for t in (
+                        self._trackers.get(name),
+                        # A refused write counts while it is retried;
+                        # once none is attempted, a read answering
+                        # says the service is up.
+                        (
+                            self._trackers.get(f"{name}/write")
+                            if name in self._wrote
+                            else None
+                        ),
+                    )
+                    if t is not None
+                ]
+                down = [t for t in trackers if t.down_since is not None]
+                if down:
+                    first = min(down, key=lambda t: t.down_since or now)
+                    published = replace(
+                        health,
+                        reachable=False,
+                        error=first.error,
+                        since=first.down_since,
+                    )
+                elif (
+                    trackers
+                    and name in self._answered
+                    and health.reachable is not True
+                ):
+                    published = replace(
+                        health, reachable=True, error=None, since=now
+                    )
+                else:
+                    continue
+                self._runtime.services[name] = published
 
     def _service_failed(
         self, name: str, error: str, now: datetime, *, write: bool = False
@@ -1167,12 +1213,7 @@ class Engine:
                     "on it until it answers again.",
                 )
             )
-        with self._lock:
-            health = self._runtime.services[name]
-            since = health.since if health.reachable is False else now
-            self._runtime.services[name] = replace(
-                health, reachable=False, error=error, since=since
-            )
+        tracker.error = error
 
     def _log_playback_changes(self, playbacks: Sequence[Playback]) -> None:
         """One line per session change, so every decision logged next is
