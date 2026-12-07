@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.1](https://github.com/LECOQQ/Waitarr/compare/v0.3.0...v0.3.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** require qbit-ops 0.7.2, which keeps https on https ([053c46e](https://github.com/LECOQQ/Waitarr/commit/053c46ecc6785ec3790c6e37ce515e61ff795f3d))
+* **http:** close connections that stay silent for 10 s ([56022ae](https://github.com/LECOQQ/Waitarr/commit/56022aeccd25ef5b2350e8681c86b1630160ec75))
+* **scripts:** report a git ls-remote timeout as a tag-planning error ([2ab6d0b](https://github.com/LECOQQ/Waitarr/commit/2ab6d0bdd68f61045cdda92e9c466e1781e77631))
+
+
+### Documentation
+
+* **architecture:** draw the hexagon and the state machine in Mermaid ([6c91e3a](https://github.com/LECOQQ/Waitarr/commit/6c91e3a8b4a2e598764e335a6929174511e20c51))
+* **readme:** centre the project name under the logo ([3eb12aa](https://github.com/LECOQQ/Waitarr/commit/3eb12aa9348e6a7faa0b0bbe3304949161ed7e1d))
+
 ## [0.3.0](https://github.com/LECOQQ/Waitarr/compare/v0.2.0...v0.3.0) (2026-11-27)
 
 
