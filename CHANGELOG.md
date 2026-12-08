@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.4.1](https://github.com/LECOQQ/Waitarr/compare/v0.4.0...v0.4.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **engine:** count a session that starts paused while it buffers ([d7625ce](https://github.com/LECOQQ/Waitarr/commit/d7625cee114153eca86e53d3b79dcb24e46159ae))
+* **jellyfin:** ignore a stale transcoding job on an idle session ([978a155](https://github.com/LECOQQ/Waitarr/commit/978a155ad82ccb43686c83254a968d76a21cf049))
+* **policy:** stop counting a stream that never becomes a playback ([e094124](https://github.com/LECOQQ/Waitarr/commit/e09412417480ce2a738d9b0df2e35795708b24d1))
+
+
+### Documentation
+
+* add a French README and a check that it stays current ([c9c899e](https://github.com/LECOQQ/Waitarr/commit/c9c899e320eb16514f6226a4d97c86c20f7f644e))
+* make the container the only supported install ([029a2e3](https://github.com/LECOQQ/Waitarr/commit/029a2e332632ec6b834dad803d535c7ac3edb21c))
+
 ## [0.4.0](https://github.com/LECOQQ/Waitarr/compare/v0.3.1...v0.4.0) (2026-12-07)
 
 
