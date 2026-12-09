@@ -2,8 +2,6 @@
   <img src="docs/assets/waitarr-logo.png" alt="Waitarr logo: a cartoon turtle in a cinema armchair with popcorn, in front of a play button" width="200">
 </p>
 
-<p align="center"><a href="README.fr.md">🇫🇷 Français</a></p>
-
 <h1 align="center">Waitarr</h1>
 
 <p align="center">
@@ -12,6 +10,8 @@
   <img src="https://img.shields.io/badge/python-3.12%2B-blue.svg" alt="Python 3.12+">
   <img src="https://img.shields.io/badge/image-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white" alt="amd64 and arm64">
 </p>
+
+<p align="center"><strong>English</strong> · <a href="README.fr.md">Français</a></p>
 
 🍿 **Jellyfin and torrents on a Raspberry Pi, without the stutter.**
 

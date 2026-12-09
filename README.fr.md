@@ -1,9 +1,7 @@
-<!-- translates: README.md 5ecd3fa7805d -->
+<!-- translates: README.md 0ec47a622739 -->
 <p align="center">
   <img src="docs/assets/waitarr-logo.png" alt="Logo Waitarr : une tortue dessinée dans un fauteuil de cinéma, avec du pop-corn, devant un bouton lecture" width="200">
 </p>
-
-<p align="center"><a href="README.md">🇬🇧 English</a></p>
 
 <h1 align="center">Waitarr</h1>
 
@@ -13,6 +11,8 @@
   <img src="https://img.shields.io/badge/python-3.12%2B-blue.svg" alt="Python 3.12+">
   <img src="https://img.shields.io/badge/image-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white" alt="amd64 and arm64">
 </p>
+
+<p align="center"><a href="README.md">English</a> · <strong>Français</strong></p>
 
 🍿 **Jellyfin et les torrents sur un Raspberry Pi, sans saccades.**
 
