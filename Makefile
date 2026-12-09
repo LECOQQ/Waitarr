@@ -83,7 +83,7 @@ lint: format-check typecheck ## qa: Check style and types without modifying file
 	@$(PY) ruff check --no-fix $(PY_PATHS)
 
 test: ## qa: Run the unit suite (no network; the gitleaks rule test uses Docker unless gitleaks is installed)
-	@$(PY) pytest -m "not docker and not image and not network and not live"
+	@$(PY) pytest -m "not docker and not image and not live"
 
 test-live: sync ## qa: Read-only tests against the real Jellyfin of WAITARR_LIVE_JELLYFIN_URL (never in CI)
 	@$(PY) pytest -m live tests/integration -rs
