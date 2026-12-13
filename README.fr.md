@@ -1,4 +1,4 @@
-<!-- translates: README.md 0ec47a622739 -->
+<!-- translates: README.md e35f68840e2c -->
 <p align="center">
   <img src="docs/assets/waitarr-logo.png" alt="Logo Waitarr : une tortue dessinée dans un fauteuil de cinéma, avec du pop-corn, devant un bouton lecture" width="200">
 </p>
@@ -19,10 +19,9 @@
 Mon NAS est un Raspberry Pi avec des disques USB d'occasion ; Waitarr fait
 en sorte que personne ne s'en aperçoive.
 
-```text
-▶ lecture   →  🐢 mode tortue activé, les torrents continuent d'être partagés
-⏹ arrêt     →  3 min  →  ⚡ débit rétabli exactement comme avant
-```
+<p align="center">
+  <img src="docs/assets/waitarr-how-it-works.svg" alt="Un film démarre dans Jellyfin ; Waitarr, sur un Raspberry Pi, ralentit qBittorrent sans couper le partage, puis rétablit le débit exactement comme avant trois minutes après l'arrêt du film." width="800">
+</p>
 
 L'essentiel est documenté en anglais ; ce fichier couvre l'installation et
 les limites.

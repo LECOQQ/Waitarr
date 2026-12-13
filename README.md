@@ -18,10 +18,9 @@
 My NAS is a Raspberry Pi with second-hand USB drives; Waitarr makes sure
 nobody notices.
 
-```text
-▶ playback  →  🐢 turtle mode on, torrents keep seeding
-⏹ stop      →  3 min  →  ⚡ speed restored exactly as it was
-```
+<p align="center">
+  <img src="docs/assets/waitarr-how-it-works.svg" alt="A film starts in Jellyfin; Waitarr, on a Raspberry Pi, slows qBittorrent down while the torrents keep seeding, then gives the speed back exactly as it was three minutes after the film stops." width="800">
+</p>
 
 ## 🙋 Is it for you?
 
