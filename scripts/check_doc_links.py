@@ -140,17 +140,28 @@ def _is_git_ignored(path: Path, root: Path) -> bool:
     legitimately name a file that only exists after a build step.
     Returns `False` when Git is unavailable rather than silently
     suppressing findings.
+
+    A pattern with a trailing slash (`build/`) matches a directory only,
+    and Git cannot tell that a path it does not find is one: an absent
+    path is asked about with the slash as well, so a generated directory
+    named before its first build still counts as ignored.
     """
-    try:
-        completed = subprocess.run(
-            ["git", "check-ignore", "-q", "--", str(path)],
-            cwd=root,
-            capture_output=True,
-            check=False,
-        )
-    except OSError:
-        return False
-    return completed.returncode == 0
+    candidates = [str(path)]
+    if not path.exists():
+        candidates.append(f"{path}/")
+    for candidate in candidates:
+        try:
+            completed = subprocess.run(
+                ["git", "check-ignore", "-q", "--", candidate],
+                cwd=root,
+                capture_output=True,
+                check=False,
+            )
+        except OSError:
+            return False
+        if completed.returncode == 0:
+            return True
+    return False
 
 
 def _markdown_files(root: Path) -> list[Path]:
