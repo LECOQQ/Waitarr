@@ -13,16 +13,23 @@ PY_PATHS := scripts src tests
 IMAGE ?= waitarr:local
 PLATFORMS ?= linux/amd64,linux/arm64
 
+# The steps of check and check-fast, in named lists.
+CHECK_FAST_TARGETS := lint test
+CHECK_TARGETS := sync lint test check-versions check-docs check-translation check-ai check-agents
+
 .PHONY: help doctor info install hooks-install sync run format format-check typecheck lint test \
 	test-docker check check-fast check-versions check-docs check-translation check-ai check-agents secrets sast \
 	deps-audit vulns social-preview check-image image image-multiarch ci \
-	ci-entrypoint clean
+	ci-entrypoint clean lock deps-outdated deps-outdated-all deps-update check-version image-scan agents-init
 
 .sync-stamp: pyproject.toml poetry.lock
 	@poetry install --sync --no-interaction
 	@touch .sync-stamp
 
 sync: .sync-stamp ## dev: Sync the virtualenv when pyproject.toml or poetry.lock changes
+
+lock: ## dev: Create or refresh poetry.lock when missing or out of step with pyproject.toml
+	@poetry check --lock >/dev/null 2>&1 || poetry lock
 
 # One help section per category tag; every documented target carries one
 # of dev/qa/use/diag (enforced by tests/unit/test_makefile.py).
@@ -102,6 +109,8 @@ check-versions: ## qa: Verify the project version and the Python and Poetry pins
 	@python3 scripts/check_version_sync.py
 	@python3 scripts/check_tool_versions.py
 
+check-version: check-versions ## qa: Alias of check-versions, which also checks the release manifest
+
 check-docs: ## qa: Verify every Markdown link and repo-anchored path resolves
 	@python3 scripts/check_doc_links.py
 
@@ -119,6 +128,13 @@ check-agents: ## qa: Run the agent harness invariants (no-op without .agents or 
 	else \
 		ai-hygiene check; \
 	fi
+
+agents-init: ## dev: Link this checkout to the local agent harness (memory and rules stay untracked)
+	@command -v ai-hygiene >/dev/null 2>&1 || { \
+		printf 'MISSING: ai-hygiene. Install it, then run `make agents-init` again.\n' >&2; \
+		exit 1; \
+	}
+	@ai-hygiene init "$(CURDIR)"
 
 # Prefer a local gitleaks; fall back to the official image. Neither is an
 # error, never a skip: a scanner that does nothing reports "clean".
@@ -147,6 +163,16 @@ secrets: ## qa: Scan for committed credentials with gitleaks (GITLEAKS_SCOPE=dir
 deps-audit: sync ## qa: Audit dependencies for known vulnerabilities with pip-audit (needs network)
 	@$(PY) pip-audit
 
+deps-outdated: ## qa: List updates allowed by the declared ranges
+	@poetry update --dry-run
+
+deps-outdated-all: ## qa: List every top-level update, including major versions
+	@poetry show --outdated --top-level
+
+deps-update: ## dev: Update within the declared ranges, then run every check
+	@poetry update
+	@$(MAKE) check
+
 # osv-scanner: the local binary when installed, else its official image.
 # A Python vulnerability fails; a base-image OS one is only listed
 # (scripts/osv_gate.py says why).
@@ -171,11 +197,10 @@ vulns: image ## qa: Scan poetry.lock and the built image with osv-scanner (needs
 	rm -rf $(OSV_TMP); exit $$status
 
 check-fast: sync ## qa: Fast checkpoint: lint, types and hermetic tests
-	@$(MAKE) lint
-	@$(MAKE) test
+	@$(MAKE) $(CHECK_FAST_TARGETS)
 
 check: ## qa: Run every required check (no Docker) -- the push/PR gate
-	@$(MAKE) sync lint test check-versions check-docs check-translation check-ai check-agents
+	@$(MAKE) $(CHECK_TARGETS)
 
 social-preview: ## dev: Render docs/assets/social-preview.png from the logo (needs ImageMagick with Pango)
 	@bash scripts/render_social_preview.sh
@@ -192,6 +217,19 @@ image-multiarch: ## qa: Build the image for amd64 and arm64 without pushing (nee
 
 check-image: sync image ## qa: Build the image and run the end-to-end scenario against disposable containers (needs Docker)
 	@WAITARR_TEST_IMAGE=$(IMAGE) $(PY) pytest -m image tests/integration
+
+# Trivy: the local binary when installed, else its official image. The archive
+# travels on the standard input, never through a mounted path: on a CI runner
+# the Docker daemon is the host's, and a path of the job container does not exist for it.
+TRIVY_IMAGE := aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
+
+image-scan: ## qa: Report HIGH and CRITICAL vulnerabilities of the built image with Trivy (needs Docker, never fails)
+	@if command -v trivy >/dev/null 2>&1; then \
+		trivy image --severity HIGH,CRITICAL --exit-code 0 $(IMAGE); \
+	else \
+		docker save $(IMAGE) | docker run --rm -i --entrypoint sh $(TRIVY_IMAGE) -c \
+			'cat > /tmp/image.tar && exec trivy image --input /tmp/image.tar --severity HIGH,CRITICAL --exit-code 0'; \
+	fi
 
 ci-entrypoint: ## qa: Verify the CLI entrypoint responds
 	@$(PY) waitarr --version
