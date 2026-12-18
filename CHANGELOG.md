@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.2](https://github.com/LECOQQ/Waitarr/compare/v0.4.1...v0.4.2) (2026-12-18)
+
+
+### Documentation
+
+* move the language switch under the badges ([587419e](https://github.com/LECOQQ/Waitarr/commit/587419e4bc2446e6a060fb8dd17077319535c025))
+* show how Waitarr works in an animated picture ([a0b1836](https://github.com/LECOQQ/Waitarr/commit/a0b1836faf22fe4de1bfeaed8cc869fcb365b501))
+
 ## [0.4.1](https://github.com/LECOQQ/Waitarr/compare/v0.4.0...v0.4.1) (2026-12-08)
 
 
