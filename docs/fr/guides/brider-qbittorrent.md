@@ -133,7 +133,8 @@ le vôtre le premier soir.
 | on veut voir avant de faire confiance | `WAITARR_MODE: observe` |
 | une seedbox tourne aussi | `WAITARR_QBIT_INSTANCES: main,seedbox` |
 
-`Music` est le nom de votre bibliothèque. La seedbox a besoin de ses propres
+`Music` est le nom de votre bibliothèque. La dernière ligne remplace celle que
+le fichier contient déjà, et la seedbox a besoin de ses propres
 `WAITARR_SEEDBOX_URL` et `WAITARR_SEEDBOX_PASSWORD`. Et si le repas dure plus de
 trois minutes sans la deuxième ligne, les torrents reprennent avant vous.
 
@@ -166,9 +167,9 @@ le canapé. Choisissez d'après ce qui manque en premier :
 
 | Il vous manque | Prenez |
 |---|---|
-| du débit vers l'extérieur | [speedrr](https://github.com/itschasa/speedrr) ou [qbt-flow](https://github.com/smit-p/qbt-flow) |
-| du débit, sans quitter Jellyfin | [Torrent Throttle](https://github.com/voc0der/jellyfin-plugin-torrent-throttle) |
-| de l'ordre avec SABnzbd | [throttlarr](https://github.com/newandreas/throttlarr) |
+| du débit d'envoi | [speedrr](https://github.com/itschasa/speedrr) ou [qbt-flow](https://github.com/smit-p/qbt-flow) |
+| la même chose, dans Jellyfin | [Torrent Throttle](https://github.com/voc0der/jellyfin-plugin-torrent-throttle) |
+| une file SABnzbd bien rangée | [throttlarr](https://github.com/newandreas/throttlarr) |
 | un second disque | Waitarr |
 
-Les deux premiers parlent aussi à Plex, Emby et Transmission.
+speedrr et qbt-flow parlent aussi à Plex, Emby et Transmission.

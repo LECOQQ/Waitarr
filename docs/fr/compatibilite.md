@@ -56,6 +56,6 @@ L'essai en 5.1.0 a utilisé
 (27/10/2026) ; l'image par défaut est fixée dans
 `tests/integration/qbit_container.py`.
 
-La vérification du démarrage fait foi : elle est dans
-`src/waitarr/compatibility.py`. N'y ajoutez une version qu'après l'avoir
+Pour la vérification au démarrage, c'est `src/waitarr/compatibility.py` qui
+fait foi. N'y ajoutez une version qu'après l'avoir
 éprouvée pour de vrai.

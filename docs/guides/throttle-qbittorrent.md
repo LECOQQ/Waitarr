@@ -129,7 +129,8 @@ Add these under `environment`:
 | you want to see before you trust | `WAITARR_MODE: observe` |
 | there is a seedbox as well | `WAITARR_QBIT_INSTANCES: main,seedbox` |
 
-`Music` is the name of your library. The seedbox needs its own
+`Music` is the name of your library. The last line replaces the one the file
+already has, and the seedbox needs its own
 `WAITARR_SEEDBOX_URL` and `WAITARR_SEEDBOX_PASSWORD`. And if dinner lasts more
 than three minutes without the second line, the torrents start again before
 you do.
@@ -163,8 +164,8 @@ what runs out first:
 | What you lack | Take |
 |---|---|
 | upload speed | [speedrr](https://github.com/itschasa/speedrr) or [qbt-flow](https://github.com/smit-p/qbt-flow) |
-| upload speed, inside Jellyfin | [Torrent Throttle](https://github.com/voc0der/jellyfin-plugin-torrent-throttle) |
-| order, with SABnzbd | [throttlarr](https://github.com/newandreas/throttlarr) |
+| the same, inside Jellyfin | [Torrent Throttle](https://github.com/voc0der/jellyfin-plugin-torrent-throttle) |
+| a tidy SABnzbd queue | [throttlarr](https://github.com/newandreas/throttlarr) |
 | a second disk | Waitarr |
 
-The first two also speak to Plex, Emby and Transmission.
+speedrr and qbt-flow also speak to Plex, Emby and Transmission.
