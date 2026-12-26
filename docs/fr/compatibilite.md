@@ -3,7 +3,7 @@ title: "Versions de Jellyfin et de qBittorrent testées avec Waitarr"
 description: "Les versions de Jellyfin, de qBittorrent et de Python avec lesquelles Waitarr a été éprouvé, comment chacune l'a été, et ce qui se passe avec une plus récente."
 lang: fr
 translation: COMPATIBILITY/
-translates: COMPATIBILITY.md 31952435ad82
+translates: COMPATIBILITY.md 8c6d765b614f
 ---
 
 # Compatibilité
@@ -18,6 +18,7 @@ pas supposée cassée, seulement non vérifiée.
 | --- | --- | --- | --- |
 | Jellyfin | 12.2.0 | 12.2.0 | En lecture seule, contre un vrai serveur (en production, en mode observation) |
 | Jellyfin | 12.2.0 | 12.2.0 | Tâches planifiées arrêtées et relancées à la main, contre un conteneur jetable (30/10/2026) |
+| Jellyfin | 12.2.0 | 12.4.0, 12.3.0 | `make test-live`, une lecture déclarée, et des tâches planifiées arrêtées et relancées à la main, contre les conteneurs jetables ci-dessous, amd64 |
 | qBittorrent | 5.1.0 | 5.1.0 (API Web 2.11.4) | En lecture seule, contre deux vraies instances (en production, en mode observation) |
 | qBittorrent | 5.1.0 | 5.3.1 (API Web 2.16.2) | En lecture et en écriture, `make test-docker` (image par défaut), conteneur `linuxserver/qbittorrent` jetable, amd64 |
 | qBittorrent | 5.1.0 | 5.3.0 (API Web 2.16.2), 5.2.4 (API Web 2.15.1), 5.1.4 et 5.1.0 (API Web 2.11.4) | En lecture et en écriture, `make test-docker` avec les images ci-dessous, amd64 |
@@ -34,9 +35,10 @@ pas supposée cassée, seulement non vérifiée.
 
 Ce qui a été observé sur Jellyfin 12.2.0 pour les tâches est dans l'[ADR
 0013](https://github.com/LECOQQ/Waitarr/blob/main/docs/adr/0013-suspend-jellyfin-tasks.md),
-*Facts probed*. `make test-live` lit `/ScheduledTasks` et les quatre clés par
-défaut (`GET` seulement). L'arrêt et la relance sont éprouvés à la main et
-contre un faux serveur, jamais contre une vraie médiathèque en CI.
+*Facts probed*. La 12.3.0 et la 12.4.0 se comportent de même. `make test-live`
+lit `/ScheduledTasks` et les quatre clés par défaut (`GET` seulement). L'arrêt
+et la relance sont éprouvés à la main et contre un faux serveur, jamais contre
+une vraie médiathèque en CI.
 
 Waitarr n'utilise que ces API : `/Sessions`, `/System/Info/Public`,
 `/Library/VirtualFolders` et `/ScheduledTasks` de Jellyfin (en lecture),
@@ -64,6 +66,13 @@ autres versions ont tourné sur celles-ci :
   `linuxserver/qbittorrent:5.1.4@sha256:c9990949e968e99333f47f49da7d16e81ba6e1469c8c46807a65b984c9e8b6ff`
 - 5.1.0, le 27/10/2026 :
   `linuxserver/qbittorrent:5.1.0@sha256:ca6325989299ff807ab94c9505c138b6cadfe8a77c4ef14c5690094cbbe40d7d`
+
+Et Jellyfin sur celles-ci, le 26/12/2026 :
+
+- 12.4.0 :
+  `jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771`
+- 12.3.0 :
+  `jellyfin/jellyfin:12.3@sha256:2038fe038ab3876a80f6e7b7e0aef6607b032c7dc0c9b3ad3296d0b2eba3bbb5`
 
 Pour la vérification au démarrage, c'est `src/waitarr/compatibility.py` qui
 fait foi. N'y ajoutez une version qu'après l'avoir

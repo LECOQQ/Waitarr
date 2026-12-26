@@ -12,6 +12,7 @@ def test_a_tested_version_is_tested():
     assert verdict("qbittorrent", "5.1.4") is Verdict.TESTED
     assert verdict("qbittorrent", "5.1.0") is Verdict.TESTED
     assert verdict("jellyfin", "12.2.0") is Verdict.TESTED
+    assert verdict("jellyfin", "12.4.0") is Verdict.TESTED
 
 
 @pytest.fixture

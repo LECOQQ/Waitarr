@@ -21,7 +21,7 @@ manque que quelqu'un pour cliquer quand le film commence.
   votre utilisateur n'est pas `admin`, vous ajouterez plus bas une ligne
   `WAITARR_MAIN_USERNAME`.
 
-Waitarr est testé avec Jellyfin 12.2 et qBittorrent 5.1 à 5.3
+Waitarr est testé avec Jellyfin 12.2 à 12.4 et qBittorrent 5.1 à 5.3
 ([le détail](../compatibilite.md)). Sur une série plus récente, il affiche
 `[WARN]`, puis fait son travail.
 

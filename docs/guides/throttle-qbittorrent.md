@@ -19,7 +19,7 @@ to click when the film starts.
 - Have the password of qBittorrent's web interface at hand. If your user is
   not `admin`, you will add a `WAITARR_MAIN_USERNAME` line below.
 
-Waitarr is tested with Jellyfin 12.2 and qBittorrent 5.1 to 5.3
+Waitarr is tested with Jellyfin 12.2 to 12.4 and qBittorrent 5.1 to 5.3
 ([the details](../COMPATIBILITY.md)). On a newer series it says `[WARN]`,
 then does its job.
 
