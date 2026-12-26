@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 284" width="620" height="367" role="img" aria-labelledby="title desc">
+  <title id="title">One disk head, one reader or many</title>
+  <desc id="desc">Above, the film alone: the head follows one continuous track and the disk gives 21 MB/s. Below, the film and the torrents: the head jumps between scattered pieces and the disk gives 1 to 2 MB/s for everyone.</desc>
+  <style>
+    .bg { fill: #faf6ec; stroke: #ddd4bf; }
+    .cell { fill: #e9e1cd; }
+    .film { fill: #0b4bc4; }
+    .torrent { fill: #2c6e35; }
+    .path { fill: none; stroke: #575d6b; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .rule { stroke: #ddd4bf; }
+    text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #20242e; }
+    .name { font-size: 14px; font-weight: 600; }
+    .note { font-size: 13px; fill: #575d6b; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #14161c; stroke: #323744; }
+      .cell { fill: #272b36; }
+      .film { fill: #7fb0ff; }
+      .torrent { fill: #7cc983; }
+      .path { stroke: #a6adbb; }
+      .rule { stroke: #323744; }
+      text { fill: #eceef3; }
+      .note { fill: #a6adbb; }
+    }
+  </style>
+  <rect class="bg" x=".5" y=".5" width="479" height="283" rx="14"/>
+
+  <text class="name" x="24" y="32">The film</text>
+  <text class="note" x="456" y="32" text-anchor="end">21 MB/s</text>
+  <path class="path" d="M79 52H415M410 47l5 5-5 5"/>
+  <rect class="cell" x="24" y="62" width="14" height="18" rx="2"/>
+  <rect class="cell" x="40" y="62" width="14" height="18" rx="2"/>
+  <rect class="cell" x="56" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="72" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="88" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="104" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="120" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="136" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="152" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="168" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="184" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="200" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="216" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="232" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="248" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="264" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="280" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="296" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="312" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="328" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="344" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="360" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="376" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="392" y="62" width="14" height="18" rx="2"/>
+  <rect class="film" x="408" y="62" width="14" height="18" rx="2"/>
+  <rect class="cell" x="424" y="62" width="14" height="18" rx="2"/>
+  <rect class="cell" x="440" y="62" width="14" height="18" rx="2"/>
+
+  <path class="rule" d="M24 100.500H456"/>
+
+  <text class="name" x="24" y="126">The film and the torrents</text>
+  <text class="note" x="456" y="126" text-anchor="end">1 to 2 MB/s, for everyone</text>
+  <path class="path" d="M79 221C79 136 335 136 335 221C335 161 175 161 175 221C175 182 95 182 95 221C95 119 415 119 415 221C415 161 255 161 255 221C255 165 111 165 111 221C111 132 383 132 383 221C383 157 207 157 207 221C207 182 127 182 127 221M122 216l5 5 5-5"/>
+  <rect class="cell" x="24" y="226" width="14" height="18" rx="2"/>
+  <rect class="cell" x="40" y="226" width="14" height="18" rx="2"/>
+  <rect class="cell" x="56" y="226" width="14" height="18" rx="2"/>
+  <rect class="film" x="72" y="226" width="14" height="18" rx="2"/>
+  <rect class="film" x="88" y="226" width="14" height="18" rx="2"/>
+  <rect class="film" x="104" y="226" width="14" height="18" rx="2"/>
+  <rect class="film" x="120" y="226" width="14" height="18" rx="2"/>
+  <rect class="cell" x="136" y="226" width="14" height="18" rx="2"/>
+  <rect class="cell" x="152" y="226" width="14" height="18" rx="2"/>
+  <rect class="torrent" x="168" y="226" width="14" height="18" rx="2"/>
+  <rect class="cell" x="184" y="226" width="14" height="18" rx="2"/>
+  <rect class="torrent" x="200" y="226" width="14" height="18" rx="2"/>
+  <rect class="cell" x="216" y="226" width="14" height="18" rx="2"/>
+  <rect class="cell" x="232" y="226" width="14" height="18" rx="2"/>
+  <rect class="torrent" x="248" y="226" width="14" height="18" rx="2"/>
+  <rect class="cell" x="264" y="226" width="14" height="18" rx="2"/>
+  <rect class="cell" x="280" y="226" width="14" height="18" rx="2"/>
+  <rect class="cell" x="296" y="226" width="14" height="18" rx="2"/>
+  <rect class="cell" x="312" y="226" width="14" height="18" rx="2"/>
+  <rect class="torrent" x="328" y="226" width="14" height="18" rx="2"/>
+  <rect class="cell" x="344" y="226" width="14" height="18" rx="2"/>
+  <rect class="cell" x="360" y="226" width="14" height="18" rx="2"/>
+  <rect class="torrent" x="376" y="226" width="14" height="18" rx="2"/>
+  <rect class="cell" x="392" y="226" width="14" height="18" rx="2"/>
+  <rect class="torrent" x="408" y="226" width="14" height="18" rx="2"/>
+  <rect class="cell" x="424" y="226" width="14" height="18" rx="2"/>
+  <rect class="cell" x="440" y="226" width="14" height="18" rx="2"/>
+
+  <rect class="film" x="24" y="258" width="10" height="10" rx="2"/>
+  <text class="note" x="40" y="267">film</text>
+  <rect class="torrent" x="84" y="258" width="10" height="10" rx="2"/>
+  <text class="note" x="100" y="267">torrents</text>
+  <path class="path" d="M174 268C174 254 194 254 194 268"/>
+  <text class="note" x="202" y="267">path of the head</text>
+</svg>

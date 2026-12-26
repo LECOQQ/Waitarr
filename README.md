@@ -15,8 +15,13 @@
 
 🍿 **Jellyfin and torrents on a Raspberry Pi, without the stutter.**
 
-My NAS is a Raspberry Pi with second-hand USB drives; Waitarr makes sure
-nobody notices.
+When a film starts in Jellyfin, Waitarr throttles qBittorrent. After the
+credits, it gives the speed back. My NAS is a Raspberry Pi with second-hand
+USB drives; Waitarr makes sure nobody notices.
+
+📖 The guides are on [the project site](https://lecoqq.github.io/Waitarr/):
+[is it the disk or the network?](https://lecoqq.github.io/Waitarr/guides/jellyfin-stutters/),
+[why one USB disk cannot serve two readers](https://lecoqq.github.io/Waitarr/guides/one-disk-two-readers/).
 
 <p align="center">
   <img src="docs/assets/waitarr-how-it-works.svg" alt="A film starts in Jellyfin; Waitarr, on a Raspberry Pi, slows qBittorrent down while the torrents keep seeding, then gives the speed back exactly as it was three minutes after the film stops." width="800">

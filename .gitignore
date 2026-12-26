@@ -28,6 +28,9 @@ build/
 *.egg-info/
 .sync-stamp
 .osv/
+# `make site`: the built site and Zensical's cache
+/site/
+/.cache/
 .harness
 .worktrees/
 .copier-answers.yml
