@@ -141,6 +141,9 @@ agents-init: ## dev: Link this checkout to the local agent harness (memory and r
 # A worktree keeps its commits in the main clone: Docker needs that folder too.
 GITLEAKS_IMAGE := zricethezav/gitleaks:v8.24.3@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055
 GITLEAKS_SCOPE ?= dir
+# Never --verbose: --redact hides one secret and prints the rest of its line.
+# /dev/fd/1 and not /dev/stdout, where the pinned image writes nothing.
+GITLEAKS_REPORT := --no-banner --redact --report-format json --report-path /dev/fd/1
 GITLEAKS_SOURCE_FLAGS = $(if $(filter dir,$(GITLEAKS_SCOPE)),--no-git,)
 
 sast: ## qa: Scan the code with Semgrep CE (SAST_ENGINE=opengrep for Opengrep; SAST_STRICT=1 fails on findings; needs uv and the network once)
@@ -152,21 +155,24 @@ secrets: ## qa: Scan for committed credentials with gitleaks (GITLEAKS_SCOPE=dir
 	esac
 	@if command -v gitleaks >/dev/null 2>&1; then \
 		gitleaks detect --source . $(GITLEAKS_SOURCE_FLAGS) \
-			-c .gitleaks.toml --no-banner --redact --verbose; \
+			-c .gitleaks.toml $(GITLEAKS_REPORT) | python3 scripts/gitleaks_findings.py; \
 	elif command -v docker >/dev/null 2>&1; then \
 		git_dir="$$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"; \
 		docker run --rm -v "$(CURDIR):/repo" $${git_dir:+-v "$$git_dir:$$git_dir:ro"} \
 			-w /repo $(GITLEAKS_IMAGE) \
 			detect --source . $(GITLEAKS_SOURCE_FLAGS) \
-			-c /repo/.gitleaks.toml --no-banner --redact --verbose; \
+			-c /repo/.gitleaks.toml $(GITLEAKS_REPORT) | python3 scripts/gitleaks_findings.py; \
 	else \
 		printf 'MISSING: gitleaks. Install it or provide Docker.\n' >&2; exit 1; \
 	fi
 
 # The commits rather than the folder: a real `.env` that git ignores is no
 # leak, and CI reads every commit, so a later fix does not clear an earlier one.
+# gitleaks calls a history it could not read clean, so git reads it first and
+# fails by itself; --no-color, because gitleaks sees nothing in a coloured diff.
 check-secrets: ## qa: Verify no commit of this branch carries a credential (gitleaks, else Docker)
-	@$(MAKE) secrets GITLEAKS_SCOPE=git GITLEAKS_SOURCE_FLAGS=--log-opts=HEAD
+	@git log --no-color -p HEAD -- >/dev/null
+	@$(MAKE) secrets GITLEAKS_SCOPE=git GITLEAKS_SOURCE_FLAGS='--log-opts="--no-color HEAD --"'
 
 deps-audit: sync ## qa: Audit dependencies for known vulnerabilities with pip-audit (needs network)
 	@$(PY) pip-audit
