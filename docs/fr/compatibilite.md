@@ -3,7 +3,7 @@ title: "Versions de Jellyfin et de qBittorrent testées avec Waitarr"
 description: "Les versions de Jellyfin, de qBittorrent et de Python avec lesquelles Waitarr a été éprouvé, comment chacune l'a été, et ce qui se passe avec une plus récente."
 lang: fr
 translation: COMPATIBILITY/
-translates: COMPATIBILITY.md 8c6d765b614f
+translates: COMPATIBILITY.md f6fc81e2b205
 ---
 
 # Compatibilité
@@ -18,7 +18,7 @@ pas supposée cassée, seulement non vérifiée.
 | --- | --- | --- | --- |
 | Jellyfin | 12.2.0 | 12.2.0 | En lecture seule, contre un vrai serveur (en production, en mode observation) |
 | Jellyfin | 12.2.0 | 12.2.0 | Tâches planifiées arrêtées et relancées à la main, contre un conteneur jetable (30/10/2026) |
-| Jellyfin | 12.2.0 | 12.4.0, 12.3.0 | `make test-live`, une lecture déclarée, et des tâches planifiées arrêtées et relancées à la main, contre les conteneurs jetables ci-dessous, amd64 |
+| Jellyfin | 12.2.0 | 12.4.0, 12.3.0 | `make test-live`, une lecture déclarée, et l'analyse de la médiathèque arrêtée et relancée, contre les conteneurs jetables ci-dessous, amd64 |
 | qBittorrent | 5.1.0 | 5.1.0 (API Web 2.11.4) | En lecture seule, contre deux vraies instances (en production, en mode observation) |
 | qBittorrent | 5.1.0 | 5.3.1 (API Web 2.16.2) | En lecture et en écriture, `make test-docker` (image par défaut), conteneur `linuxserver/qbittorrent` jetable, amd64 |
 | qBittorrent | 5.1.0 | 5.3.0 (API Web 2.16.2), 5.2.4 (API Web 2.15.1), 5.1.4 et 5.1.0 (API Web 2.11.4) | En lecture et en écriture, `make test-docker` avec les images ci-dessous, amd64 |
@@ -35,10 +35,11 @@ pas supposée cassée, seulement non vérifiée.
 
 Ce qui a été observé sur Jellyfin 12.2.0 pour les tâches est dans l'[ADR
 0013](https://github.com/LECOQQ/Waitarr/blob/main/docs/adr/0013-suspend-jellyfin-tasks.md),
-*Facts probed*. La 12.3.0 et la 12.4.0 se comportent de même. `make test-live`
-lit `/ScheduledTasks` et les quatre clés par défaut (`GET` seulement). L'arrêt
-et la relance sont éprouvés à la main et contre un faux serveur, jamais contre
-une vraie médiathèque en CI.
+*Facts probed*. Sur la 12.3.0 et la 12.4.0, l'arrêt et la relance de l'analyse
+de la médiathèque se sont passés de même, sauf que `Cancelling` a duré 3 à 4
+secondes. `make test-live` lit `/ScheduledTasks` et les quatre clés par défaut
+(`GET` seulement). L'arrêt et la relance sont éprouvés à la main et contre un
+faux serveur, jamais contre une vraie médiathèque en CI.
 
 Waitarr n'utilise que ces API : `/Sessions`, `/System/Info/Public`,
 `/Library/VirtualFolders` et `/ScheduledTasks` de Jellyfin (en lecture),

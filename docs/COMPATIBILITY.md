@@ -16,7 +16,7 @@ assumed broken, only unverified.
 | --- | --- | --- | --- |
 | Jellyfin | 12.2.0 | 12.2.0 | Read-only, against a real server (production, observation mode) |
 | Jellyfin | 12.2.0 | 12.2.0 | Scheduled tasks stopped and started by hand, against a disposable container (2026-10-30) |
-| Jellyfin | 12.2.0 | 12.4.0, 12.3.0 | `make test-live`, a declared playback, and scheduled tasks stopped and started by hand, against the disposable containers below, amd64 |
+| Jellyfin | 12.2.0 | 12.4.0, 12.3.0 | `make test-live`, a declared playback, and the library scan stopped and started, against the disposable containers below, amd64 |
 | qBittorrent | 5.1.0 | 5.1.0 (Web API 2.11.4) | Read-only, against two real instances (production, observation mode) |
 | qBittorrent | 5.1.0 | 5.3.1 (Web API 2.16.2) | Read and write, `make test-docker` (default image), disposable `linuxserver/qbittorrent` container, amd64 |
 | qBittorrent | 5.1.0 | 5.3.0 (Web API 2.16.2), 5.2.4 (Web API 2.15.1), 5.1.4 and 5.1.0 (Web API 2.11.4) | Read and write, `make test-docker` with the images below, amd64 |
@@ -32,11 +32,12 @@ assumed broken, only unverified.
   a warning in capitals.
 
 What was probed on Jellyfin 12.2.0 for the tasks is in
-[ADR 0013](https://github.com/LECOQQ/Waitarr/blob/main/docs/adr/0013-suspend-jellyfin-tasks.md), *Facts probed*;
-12.3.0 and 12.4.0 behaved the same. The `make test-live` check reads
-`/ScheduledTasks` and the four default keys (`GET` only). The stop and the
-start are exercised by hand and against a fake server, never against a real
-library in CI.
+[ADR 0013](https://github.com/LECOQQ/Waitarr/blob/main/docs/adr/0013-suspend-jellyfin-tasks.md), *Facts probed*. On
+12.3.0 and 12.4.0, stopping and starting the library scan behaved the same,
+except that `Cancelling` lasted 3 to 4 seconds. The `make test-live` check
+reads `/ScheduledTasks` and the four default keys (`GET` only). The stop and
+the start are exercised by hand and against a fake server, never against a
+real library in CI.
 
 Jellyfin's `/Sessions`, `/System/Info/Public`, `/Library/VirtualFolders`
 and `/ScheduledTasks` endpoints (read), and `DELETE` and `POST`
