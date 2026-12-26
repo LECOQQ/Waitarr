@@ -1,6 +1,6 @@
 import pytest
 
-from waitarr.compatibility import MATRIX, Verdict, assess
+from waitarr.compatibility import MATRIX, Support, Verdict, assess
 from waitarr.core.model import ServiceVersion
 
 
@@ -14,18 +14,37 @@ def test_a_tested_version_is_tested():
     assert verdict("jellyfin", "12.2.0") is Verdict.TESTED
 
 
-def test_a_version_newer_than_the_minimum_but_untested_is_assumed():
-    assert verdict("qbittorrent", "5.2.0") is Verdict.ASSUMED
-    assert verdict("qbittorrent", "5.1.2") is Verdict.ASSUMED
-    assert verdict("jellyfin", "12.3.1") is Verdict.ASSUMED
+@pytest.fixture
+def gap(monkeypatch):
+    """A service tested on the 5.1 and 5.3 series, never on 5.2."""
+    monkeypatch.setitem(
+        MATRIX, "gap", Support("Gap", "5.1.0", ("5.1.4", "5.3.0", "5.3.1"))
+    )
 
 
-def test_only_a_version_above_the_last_tested_one_is_called_newer():
+def test_a_patch_of_a_tested_series_is_not_one_to_warn_about(gap):
+    assert verdict("gap", "5.3.2") is Verdict.SAME_SERIES
+    assert verdict("gap", "5.1.0") is Verdict.SAME_SERIES
+    message = assess("gap", ServiceVersion("x", "5.3.2")).message
+    assert message == "Gap 5.3.2: same series as 5.3.1, tested"
+
+
+def test_a_prerelease_of_a_tested_series_is_assumed(gap):
+    assert verdict("gap", "5.3.2rc1") is Verdict.ASSUMED
+
+
+def test_a_series_never_tested_is_assumed(gap):
+    assert verdict("gap", "5.2.0") is Verdict.ASSUMED
+    assert verdict("gap", "5.4.0") is Verdict.ASSUMED
+    assert verdict("gap", "6.3.1") is Verdict.ASSUMED
+
+
+def test_only_a_version_above_the_last_tested_one_is_called_newer(gap):
     def message(version):
-        return assess("qbittorrent", ServiceVersion("x", version)).message
+        return assess("gap", ServiceVersion("x", version)).message
 
-    assert "newer than every tested version" in message("5.2.0")
-    between = message("5.1.2")
+    assert "newer than every tested version" in message("5.4.0")
+    between = message("5.2.0")
     assert "newer than every tested version" not in between
     assert "not one of the tested versions" in between
 

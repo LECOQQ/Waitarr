@@ -17,13 +17,16 @@ assumed broken, only unverified.
 | Jellyfin | 12.2.0 | 12.2.0 | Read-only, against a real server (production, observation mode) |
 | Jellyfin | 12.2.0 | 12.2.0 | Scheduled tasks stopped and started by hand, against a disposable container (2026-10-30) |
 | qBittorrent | 5.1.0 | 5.1.0 (Web API 2.11.4) | Read-only, against two real instances (production, observation mode) |
-| qBittorrent | 5.1.0 | 5.1.4 (Web API 2.11.4) | Read and write, `make test-docker` (default image), disposable `linuxserver/qbittorrent` container, amd64 |
-| qBittorrent | 5.1.0 | 5.1.0 (Web API 2.11.4) | Read and write, `make test-docker` with the 5.1.0 image below, amd64 |
+| qBittorrent | 5.1.0 | 5.3.1 (Web API 2.16.2) | Read and write, `make test-docker` (default image), disposable `linuxserver/qbittorrent` container, amd64 |
+| qBittorrent | 5.1.0 | 5.3.0 (Web API 2.16.2), 5.2.4 (Web API 2.15.1), 5.1.4 and 5.1.0 (Web API 2.11.4) | Read and write, `make test-docker` with the images below, amd64 |
 | Python | 3.12 | 3.12, 3.13, 3.14, 3.15 | CI (`make ci`); the image, the integration job and the publish job use 3.15 |
 | Image | | amd64, arm64 | CI builds amd64 on pull requests, both on `main` and at release; runtime tested on amd64 |
 
 - **Tested** means exercised for real, at that exact version.
-- **Assumed**: anything newer than the minimum. Waitarr logs a warning.
+- **Same series**: another patch of a tested version, 5.3.2 after 5.3.1.
+  Waitarr says so, without a warning.
+- **Assumed**: any other series newer than the minimum. Waitarr logs a
+  warning.
 - **Outside the matrix**: anything older than the minimum. Waitarr logs
   a warning in capitals.
 
@@ -43,13 +46,21 @@ and qBittorrent's `transfer/speedLimitsMode`, `transfer/setSpeedLimitsMode`
 
 ```bash
 waitarr check                       # versions, sessions, current state; never writes
-make test-docker                    # write path against a disposable qBittorrent 5.1.4
+make test-docker                    # write path against a disposable qBittorrent 5.3.1
 WAITARR_QBIT_IMAGE=linuxserver/qbittorrent:<tag> make test-docker   # another version
 ```
 
-The 5.1.0 run used
-`linuxserver/qbittorrent:5.1.0@sha256:ca6325989299ff807ab94c9505c138b6cadfe8a77c4ef14c5690094cbbe40d7d`
-(2026-10-27); the default is pinned in `tests/integration/qbit_container.py`.
+The default image is pinned in `tests/integration/qbit_container.py`. The
+other versions ran on these:
+
+- 5.3.0, 2026-12-26:
+  `linuxserver/qbittorrent:5.3.0@sha256:a8083a3337a175e84374e3c8cf34ab76566c54502a2e8580e53b6deaa5b2f619`
+- 5.2.4, 2026-12-26:
+  `linuxserver/qbittorrent:5.2.4@sha256:1ea873647c43d566f251a7122aee330b184509c57ee3257ed19f62dac0f8f24b`
+- 5.1.4, 2026-12-26:
+  `linuxserver/qbittorrent:5.1.4@sha256:c9990949e968e99333f47f49da7d16e81ba6e1469c8c46807a65b984c9e8b6ff`
+- 5.1.0, 2026-10-27:
+  `linuxserver/qbittorrent:5.1.0@sha256:ca6325989299ff807ab94c9505c138b6cadfe8a77c4ef14c5690094cbbe40d7d`
 
 The source of truth for the startup check is
 `src/waitarr/compatibility.py`. Add a version there only after it was

@@ -112,6 +112,12 @@ def test_a_tested_matrix_raises_no_warning(tmp_path):
     assert compatibility_warnings(load(tmp_path), VERSIONS) == []
 
 
+def test_a_patch_of_a_tested_series_raises_no_warning(tmp_path):
+    patch = ServiceVersion("qBittorrent", "5.3.99")
+    versions = {"jellyfin": JELLYFIN, "main": patch}
+    assert compatibility_warnings(load(tmp_path), versions) == []
+
+
 def test_an_untested_version_keeps_a_warning(tmp_path):
     newer = ServiceVersion("qBittorrent", "5.9.0")
     unknown = ServiceVersion("Jellyfin", "not-a-version")

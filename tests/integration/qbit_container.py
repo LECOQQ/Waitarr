@@ -27,8 +27,8 @@ LABEL = "waitarr.test"
 LOOPBACK = "127.0.0.1"
 USERNAME = "admin"
 DEFAULT_IMAGE = (
-    "linuxserver/qbittorrent:5.1.4@sha256:"
-    "c9990949e968e99333f47f49da7d16e81ba6e1469c8c46807a65b984c9e8b6ff"
+    "linuxserver/qbittorrent:5.3.1@sha256:"
+    "af8cc154ff9011302b023e3e9b62366e6c5abaadacb9cbb18b8c346a2802835e"
 )
 
 
