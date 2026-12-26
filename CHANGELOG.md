@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.4.2](https://github.com/LECOQQ/Waitarr/compare/v0.4.1...v0.4.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **compat:** stop warning on current qBittorrent versions ([#139](https://github.com/LECOQQ/Waitarr/issues/139)) ([36c64b9](https://github.com/LECOQQ/Waitarr/commit/36c64b92228576bd6b5a585658496a7d04f55fb7))
+* **deps:** update dependency qbit-ops to &gt;=0.8,&lt;0.9 ([80f575b](https://github.com/LECOQQ/Waitarr/commit/80f575b8bb7f3f45b380f76b253a07c9e8fbcf72))
+* **deps:** update dependency typer to v0.29.4 ([fcf8195](https://github.com/LECOQQ/Waitarr/commit/fcf8195554beb3e4be5ebe6dc69a4795dca15211))
+* **deps:** update dependency typer to v0.29.5 ([9759bbb](https://github.com/LECOQQ/Waitarr/commit/9759bbbf83f97f3812b1ab9d3c6a77564e8da5cb))
+* **docs:** set the promised 1 KiB/s in the Compose examples ([#134](https://github.com/LECOQQ/Waitarr/issues/134)) ([be6b12b](https://github.com/LECOQQ/Waitarr/commit/be6b12b425d514500bedf0e2d4239041b6d0681c))
+
+
+### Documentation
+
+* answer the stutter question on a project site ([#134](https://github.com/LECOQQ/Waitarr/issues/134)) ([11e0e87](https://github.com/LECOQQ/Waitarr/commit/11e0e878609b6a2b275478a64a11fdb9d51630cd))
+* **compat:** name every tested series in the guides ([#139](https://github.com/LECOQQ/Waitarr/issues/139)) ([d05072b](https://github.com/LECOQQ/Waitarr/commit/d05072ba58c707ce3dd67c0de2c35d7a53df3b6d))
+* move the language switch under the badges ([587419e](https://github.com/LECOQQ/Waitarr/commit/587419e4bc2446e6a060fb8dd17077319535c025))
+* polish the French pages after a second reading ([#134](https://github.com/LECOQQ/Waitarr/issues/134)) ([0180537](https://github.com/LECOQQ/Waitarr/commit/01805375c8939663f891e716d437b9ef3fef0d64))
+* show how Waitarr works in an animated picture ([a0b1836](https://github.com/LECOQQ/Waitarr/commit/a0b1836faf22fe4de1bfeaed8cc869fcb365b501))
+
 ## [0.4.1](https://github.com/LECOQQ/Waitarr/compare/v0.4.0...v0.4.1) (2026-12-08)
 
 
