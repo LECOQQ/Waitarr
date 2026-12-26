@@ -100,6 +100,8 @@ services:
       WAITARR_QBIT_INSTANCES: main # several: main,seedbox
       WAITARR_MAIN_URL: http://qbittorrent:8080
       WAITARR_MAIN_PASSWORD: ${WAITARR_MAIN_PASSWORD}
+      WAITARR_THROTTLE_DOWNLOAD: 1KiB # per second; without these two lines,
+      WAITARR_THROTTLE_UPLOAD: 1KiB # qBittorrent's own alternative limits
     volumes:
       - waitarr-data:/data
     ports:
