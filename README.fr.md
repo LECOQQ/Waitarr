@@ -50,7 +50,7 @@ Copiez ceci dans un `docker-compose.yml` et renseignez les deux URL :
 ```yaml
 services:
   waitarr:
-    image: ghcr.io/lecoqq/waitarr:0.4.2 # x-release-please-version
+    image: ghcr.io/lecoqq/waitarr:0.4.3 # x-release-please-version
     restart: unless-stopped
     environment:
       TZ: Europe/Paris

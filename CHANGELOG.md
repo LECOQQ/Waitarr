@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.3](https://github.com/LECOQQ/Waitarr/compare/v0.4.2...v0.4.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **compat:** stop warning on Jellyfin 12.3 and 12.4 ([#141](https://github.com/LECOQQ/Waitarr/issues/141)) ([c1a7c69](https://github.com/LECOQQ/Waitarr/commit/c1a7c6959b3ba478cac42c8171c702cfdeb41e2d))
+
+
+### Documentation
+
+* **compat:** say what was tried on Jellyfin 12.3 and 12.4 ([#141](https://github.com/LECOQQ/Waitarr/issues/141)) ([73e7c1a](https://github.com/LECOQQ/Waitarr/commit/73e7c1ab26f0c9377a20303fbabcad36392fde4d))
+
 ## [0.4.2](https://github.com/LECOQQ/Waitarr/compare/v0.4.1...v0.4.2) (2026-12-26)
 
 
