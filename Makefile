@@ -138,6 +138,7 @@ agents-init: ## dev: Link this checkout to the local agent harness (memory and r
 
 # Prefer a local gitleaks; fall back to the official image. Neither is an
 # error, never a skip: a scanner that does nothing reports "clean".
+# A worktree keeps its commits in the main clone: Docker needs that folder too.
 GITLEAKS_IMAGE := zricethezav/gitleaks:v8.24.3@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055
 GITLEAKS_SCOPE ?= dir
 GITLEAKS_SOURCE_FLAGS = $(if $(filter dir,$(GITLEAKS_SCOPE)),--no-git,)
@@ -153,7 +154,9 @@ secrets: ## qa: Scan for committed credentials with gitleaks (GITLEAKS_SCOPE=dir
 		gitleaks detect --source . $(GITLEAKS_SOURCE_FLAGS) \
 			-c .gitleaks.toml --no-banner --redact --verbose; \
 	elif command -v docker >/dev/null 2>&1; then \
-		docker run --rm -v "$(CURDIR):/repo" -w /repo $(GITLEAKS_IMAGE) \
+		git_dir="$$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"; \
+		docker run --rm -v "$(CURDIR):/repo" $${git_dir:+-v "$$git_dir:$$git_dir:ro"} \
+			-w /repo $(GITLEAKS_IMAGE) \
 			detect --source . $(GITLEAKS_SOURCE_FLAGS) \
 			-c /repo/.gitleaks.toml --no-banner --redact --verbose; \
 	else \
