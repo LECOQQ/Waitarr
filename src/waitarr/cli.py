@@ -147,6 +147,7 @@ def check(config_path: ConfigOption = None) -> None:
         assessment = assess(kinds[name], version)
         mark = {
             Verdict.TESTED: "OK  ",
+            Verdict.SAME_SERIES: "OK  ",
             Verdict.ASSUMED: "WARN",
             Verdict.UNSUPPORTED: "WARN",
             Verdict.UNKNOWN: "FAIL",

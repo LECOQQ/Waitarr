@@ -83,12 +83,12 @@ def startup_block(
 def compatibility_warnings(
     config: AppConfig, versions: Mapping[str, ServiceVersion | None]
 ) -> list[str]:
-    """One line per service whose version is not a tested one."""
+    """One line per service whose version is of no tested series."""
     kinds = config.service_kinds()
     warnings = []
     for name, version in versions.items():
         assessment = assess(kinds[name], version)
-        if assessment.verdict is not Verdict.TESTED:
+        if assessment.verdict not in (Verdict.TESTED, Verdict.SAME_SERIES):
             warnings.append(f"{name}: {assessment.message}.")
     return warnings
 

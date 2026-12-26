@@ -18,6 +18,7 @@ __all__ = ["MATRIX", "Assessment", "Verdict", "assess"]
 
 class Verdict(StrEnum):
     TESTED = "tested"
+    SAME_SERIES = "same series"
     ASSUMED = "assumed"
     UNSUPPORTED = "unsupported"
     UNKNOWN = "unknown"
@@ -32,7 +33,9 @@ class Support:
 
 MATRIX: dict[str, Support] = {
     "jellyfin": Support("Jellyfin", "12.2.0", ("12.2.0",)),
-    "qbittorrent": Support("qBittorrent", "5.1.0", ("5.1.0", "5.1.4")),
+    "qbittorrent": Support(
+        "qBittorrent", "5.1.0", ("5.1.0", "5.1.4", "5.2.4", "5.3.0", "5.3.1")
+    ),
 }
 
 
@@ -73,6 +76,18 @@ def assess(kind: str, reported: ServiceVersion | None) -> Assessment:
         )
     if any(version == _parse(t) for t in support.tested):
         return Assessment(Verdict.TESTED, f"{shown}: tested")
+    # A patch of a tested series fixes, it does not move the API: warning on
+    # each one would call for a release of Waitarr every time.
+    series = [
+        t
+        for t in support.tested
+        if _parse(t).release[:2] == version.release[:2]
+    ]
+    if series and not version.is_prerelease:
+        return Assessment(
+            Verdict.SAME_SERIES,
+            f"{shown}: same series as {max(series, key=_parse)}, tested",
+        )
     relation = (
         "newer than every tested version"
         if all(version > _parse(t) for t in support.tested)
