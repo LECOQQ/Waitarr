@@ -79,7 +79,7 @@ même porte, et elle est étroite.
 Commencez par une limite d'envoi permanente dans qBittorrent, un peu sous ce
 que votre ligne sait envoyer. Pour une limite qui suit les spectateurs,
 [speedrr](https://github.com/itschasa/speedrr) et
-[qbt-flow](https://github.com/smit-p/qbt-flow) tiennent la porte : plus il y a
-de spectateurs, moins les torrents passent.
+[qbt-flow](https://github.com/smit-p/qbt-flow) règlent le passage : plus il y
+a de spectateurs, moins les torrents passent.
 
 Waitarr donne un coup de main au passage, puisqu'il ralentit aussi l'envoi.

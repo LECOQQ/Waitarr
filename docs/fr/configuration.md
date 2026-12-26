@@ -70,8 +70,8 @@ par seconde.
 | `media_types` | `[]` | `WAITARR_MEDIA_TYPES` | Seuls ces types de médias comptent (`"Movie"`, `"Episode"`, `"Audio"`…). Vide : tous. |
 | `libraries` | `[]` | `WAITARR_LIBRARIES` | Seuls les médias de ces bibliothèques de Jellyfin comptent, par leur nom. Vide : toutes. |
 | `ignore_libraries` | `[]` | `WAITARR_IGNORE_LIBRARIES` | Les médias de ces bibliothèques ne comptent jamais (par exemple `"Music"`). |
-| `count_paused` | `false` | `WAITARR_COUNT_PAUSED` | Une session en pause maintient-elle le bridage (`true` / `false`) ? |
-| `start_window` | `"3m"` | `WAITARR_START_WINDOW` | Pendant combien de temps une nouvelle session compte alors qu'elle est annoncée en pause et n'a encore rien lu (les applications s'annoncent souvent en pause pendant qu'elles chargent), et pendant combien de temps un flux en préparation compte avant sa lecture. Ensuite, ou dès que la session a lu quelque chose, `count_paused` décide, et un flux encore en préparation cesse de compter. La fenêtre couvre 3 minutes et `release_after` prolonge le bridage au-delà, ce qui couvre des démarrages d'environ 4 minutes. `"0s"` désactive les deux : une session annoncée en pause suit `count_paused`, un flux en préparation ne compte jamais. Waitarr garde cela en mémoire, session par session : un redémarrage rend sa fenêtre à chacune. |
+| `count_paused` | `false` | `WAITARR_COUNT_PAUSED` | Avec `true`, une session en pause maintient le bridage. |
+| `start_window` | `"3m"` | `WAITARR_START_WINDOW` | Pendant combien de temps une nouvelle session compte alors qu'elle est annoncée en pause et n'a encore rien lu (les applications s'annoncent souvent en pause pendant qu'elles chargent), et pendant combien de temps un flux en préparation compte avant sa lecture. Ensuite, ou dès que la session a lu quelque chose, `count_paused` décide, et un flux encore en préparation cesse de compter. La fenêtre couvre 3 minutes et `release_after` prolonge le bridage au-delà, ce qui couvre des démarrages allant jusqu'à environ 4 minutes. `"0s"` désactive les deux : une session annoncée en pause suit `count_paused`, un flux en préparation ne compte jamais. Waitarr garde cela en mémoire, session par session : un redémarrage rend sa fenêtre à chacune. |
 
 Une variable de liste se sépare par des virgules
 (`WAITARR_IGNORE_CLIENTS=Finamp,Jellyfin Media Player`) et remplace la liste du
@@ -121,12 +121,12 @@ servent ; Waitarr avertit au démarrage si elles sont illimitées.
 | Clé | Par défaut | Rôle |
 | --- | --- | --- |
 | `listen` | `"0.0.0.0:8778"` | Adresse de `GET /healthz` (`WAITARR_HTTP_LISTEN`). `""` dans le fichier la désactive ; une variable vide est ignorée. |
-| `webhook` | `false` | Accepter `POST /hooks/jellyfin` pour interroger Jellyfin tout de suite. |
+| `webhook` | `false` | Accepter `POST /hooks/jellyfin` pour lancer un passage sans attendre. |
 
 `/healthz` répond `200` quand le dernier passage est récent et a joint tous les
 services, `503` sinon, avec un corps JSON : le mode, les sessions, la
 disponibilité et la version de chaque service, la possession, la phase et
-l'état de chaque cible, les tâches que Waitarr tient (`tasks`, chacune avec sa
+l'état de chaque cible, les tâches dont Waitarr a la charge (`tasks`, chacune avec sa
 possession et sa phase), les sources dont les tâches ne peuvent pas être lues
 (`task_errors`) et celles dont les dossiers de bibliothèques ne peuvent pas
 l'être (`libraries_unreadable`, une liste de noms : elle marque le corps sans
@@ -193,7 +193,7 @@ Destinations, par l'environnement seulement (chacune accepte aussi `_FILE`) :
 | `timeout` | Délai maximal d'une requête (`"10s"` par défaut). |
 | `api_key_file` | Chemin d'un fichier qui contient la clé d'API. |
 | `suspend_tasks` | Arrêter les tâches planifiées lourdes de Jellyfin pendant le bridage (`true` par défaut ; `WAITARR_<NAME>_SUSPEND_TASKS`). |
-| `tasks` | Les tâches à retenir, par leur `Key` (liste par défaut plus bas ; `WAITARR_<NAME>_TASKS`, séparées par des virgules). |
+| `tasks` | Les tâches à suspendre, par leur `Key` (liste par défaut plus bas ; `WAITARR_<NAME>_TASKS`, séparées par des virgules). |
 
 Clé d'API : `WAITARR_<NAME>_API_KEY`, ou un fichier nommé par
 `WAITARR_<NAME>_API_KEY_FILE` ou `api_key_file`. Créez-la dans Jellyfin,
@@ -205,8 +205,8 @@ sessions.
 Pendant le bridage (même demande, même `release_after`, même filtre de
 lectures), Waitarr arrête chaque tâche de la liste qu'il trouve en cours, y
 compris celle que le calendrier ou une personne vient de lancer : Jellyfin ne
-les distingue pas. À la fin, il relance chaque tâche qu'il a arrêtée, si rien
-ne l'a lancée entre-temps. Une tâche repart de zéro.
+les distingue pas. À la fin du bridage, il relance chaque tâche qu'il a
+arrêtée, si rien ne l'a lancée entre-temps. Une tâche repart de zéro.
 
 Les `tasks` par défaut, par leur `Key` (le tableau de bord affiche des noms
 traduits) : `RefreshLibrary` (l'analyse de la médiathèque),
@@ -220,21 +220,21 @@ en cours pendant le bridage sont tout de même notées au journal. La clé d'API
 doit appartenir à un administrateur : toutes les routes des tâches répondent
 403 au jeton d'un simple utilisateur.
 
-La règle d'effacement ([ADR
+Quand Waitarr laisse la main ([ADR
 0013](https://github.com/LECOQQ/Waitarr/blob/main/docs/adr/0013-suspend-jellyfin-tasks.md)) :
 une tâche que Waitarr a arrêtée et retrouve en cours a été lancée par une
 personne, elle continue. Si une clé quitte `tasks`, ou si `suspend_tasks`
-passe à `false`, alors que Waitarr tient la tâche, elle est quand même
+passe à `false`, alors que Waitarr a la charge de la tâche, elle est quand même
 relancée à la fin du bridage. Si une source est retirée du fichier alors que
-Waitarr tient des tâches chez elle, il refuse de démarrer : lancez
+Waitarr a la charge de tâches chez elle, il refuse de démarrer : lancez
 `waitarr restore --yes` avec le fichier précédent.
 
-Arrêter Waitarr pendant une lecture relance les tâches qu'il tient
+Arrêter Waitarr pendant une lecture relance les tâches dont il a la charge
 (`restore_on_exit`), comme il rend ses limites à qBittorrent. En mode
 observation, rien n'est écrit ; le journal dit `[observe] would stop task ...`.
 Si les tâches de Jellyfin ne peuvent pas être lues, aucune ne change et le
 bridage continue ; la raison apparaît sous `task_errors` dans `GET /healthz`,
-qui reste sinon inchangé. Le fichier d'état est au schéma 2 (`tasks` par
+sans rien changer d'autre à sa réponse. Le fichier d'état est au schéma 2 (`tasks` par
 source) ; un Waitarr plus ancien le refuse ([ADR
 0013](https://github.com/LECOQQ/Waitarr/blob/main/docs/adr/0013-suspend-jellyfin-tasks.md)).
 

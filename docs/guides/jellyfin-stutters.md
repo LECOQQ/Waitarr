@@ -76,7 +76,7 @@ and it is narrow.
 Start with a permanent upload limit in qBittorrent, a little under what your
 line can send. If you would rather have the limit follow the viewers,
 [speedrr](https://github.com/itschasa/speedrr) and
-[qbt-flow](https://github.com/smit-p/qbt-flow) hold the door: the more
+[qbt-flow](https://github.com/smit-p/qbt-flow) mind the door: the more
 viewers, the fewer torrents get through.
 
 Waitarr lends a hand in passing, since it slows uploads too.
