@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 268" width="620" height="346" role="img" aria-labelledby="title desc">
+  <title id="title">An evening with Waitarr</title>
+  <desc id="desc">In Jellyfin, a film plays from start to credits. In qBittorrent, the speed is high before the film, falls to a trickle when it starts, then comes back three minutes after it ends. The torrents stay in the swarm throughout.</desc>
+  <style>
+    .bg { fill: #faf6ec; stroke: #ddd4bf; }
+    .film { fill: #0b4bc4; }
+    .holes { stroke: #faf6ec; stroke-width: 5; stroke-dasharray: 6 8; }
+    .play { fill: #faf6ec; }
+    .speed { fill: none; stroke: #2c6e35; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+    .area { fill: #2c6e35; fill-opacity: .16; }
+    .shell { fill: #2c6e35; }
+    .skin { fill: #2c6e35; fill-opacity: .7; }
+    .cue { stroke: #575d6b; stroke-dasharray: 3 5; stroke-opacity: .6; }
+    text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #20242e; }
+    .name { font-size: 14px; font-weight: 600; }
+    .note { font-size: 13px; fill: #575d6b; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #14161c; stroke: #323744; }
+      .film { fill: #7fb0ff; }
+      .holes { stroke: #14161c; }
+      .play { fill: #14161c; }
+      .speed { stroke: #7cc983; }
+      .area, .shell, .skin { fill: #7cc983; }
+      .cue { stroke: #a6adbb; }
+      text { fill: #eceef3; }
+      .note { fill: #a6adbb; }
+    }
+  </style>
+  <rect class="bg" x=".5" y=".5" width="479" height="267" rx="14"/>
+
+  <path class="cue" d="M120.5 36V232M340.5 36V232M376.5 100V232"/>
+
+  <text class="name" x="20" y="30">Jellyfin</text>
+  <rect class="film" x="120" y="42" width="221" height="42" rx="3"/>
+  <path class="holes" d="M125 48.500H338M125 77.500H338"/>
+  <path class="play" d="M224 55v16l14-8z"/>
+
+  <text class="name" x="20" y="118">qBittorrent</text>
+  <path class="area" d="M20 146L32 139L45 147L58 136L72 143L86 134L99 144L110 137L120 141C124 141 124 211 130 211H374C380 211 380 146 386 143L399 135L412 144L425 137L438 146L450 136L460 141V214H20Z"/>
+  <path class="speed" d="M20 146L32 139L45 147L58 136L72 143L86 134L99 144L110 137L120 141C124 141 124 211 130 211H374C380 211 380 146 386 143L399 135L412 144L425 137L438 146L450 136L460 141"/>
+
+  <g transform="translate(226 210)">
+    <path class="skin" d="M-15-4h8v5h-8zM5-4h8v5H5zM14-6c1-6 12-7 13-1 0 4-6 5-13 4z"/>
+    <path class="shell" d="M-19-3a18 15 0 0 1 36 0z"/>
+  </g>
+  <text class="note" x="230" y="180" text-anchor="middle">1 KiB/s, still in the swarm</text>
+
+  <text class="note" x="120" y="250" text-anchor="middle">play</text>
+  <text class="note" x="338" y="250" text-anchor="end">credits</text>
+  <text class="note" x="372" y="250">3 min later</text>
+</svg>

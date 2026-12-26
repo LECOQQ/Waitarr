@@ -19,7 +19,7 @@ CHECK_TARGETS := sync lint test check-versions check-docs check-translation chec
 
 .PHONY: help doctor info install hooks-install sync run format format-check typecheck lint test \
 	test-docker check check-fast check-versions check-docs check-translation check-ai check-agents secrets sast \
-	deps-audit vulns social-preview check-image image image-multiarch ci \
+	deps-audit vulns social-preview site site-serve check-image image image-multiarch ci \
 	ci-entrypoint clean lock deps-outdated deps-outdated-all deps-update check-version image-scan agents-init
 
 .sync-stamp: pyproject.toml poetry.lock
@@ -114,7 +114,7 @@ check-version: check-versions ## qa: Alias of check-versions, which also checks 
 check-docs: ## qa: Verify every Markdown link and repo-anchored path resolves
 	@python3 scripts/check_doc_links.py
 
-check-translation: ## qa: Verify README.fr.md names the README.md it translates
+check-translation: ## qa: Verify README.fr.md and the French reference name the English they translate
 	@python3 scripts/check_readme_translation.py
 
 check-ai: ## qa: Enforce commit provenance, no generated artefacts, house style
@@ -205,6 +205,18 @@ check: ## qa: Run every required check (no Docker) -- the push/PR gate
 social-preview: ## dev: Render docs/assets/social-preview.png from the logo (needs ImageMagick with Pango)
 	@bash scripts/render_social_preview.sh
 
+# Zensical runs on its own: nothing in src/ or in the tests imports it, so it
+# stays out of poetry.lock and of the contributor install.
+# renovate: datasource=pypi depName=zensical
+ZENSICAL_VERSION := 0.1.7
+ZENSICAL ?= uvx --from zensical==$(ZENSICAL_VERSION) zensical
+
+site: ## qa: Build the project site from docs/ into site/, failing on a broken link (needs uv and the network once)
+	@$(ZENSICAL) build --clean --strict
+
+site-serve: ## use: Preview the project site on localhost:8000, reloaded on every change (needs uv and the network once)
+	@$(ZENSICAL) serve
+
 image: ## use: Build the container image for this machine ($(IMAGE))
 	@docker build \
 		--build-arg VERSION="$$(poetry version -s)" \
@@ -242,5 +254,5 @@ ci: ## qa: What CI runs: install, check, entrypoint
 
 clean: ## dev: Remove generated, reproducible artefacts (never .venv, .git or config)
 	@find $(PY_PATHS) -type d -name "__pycache__" -exec rm -rf {} +
-	@rm -rf .pytest_cache .ruff_cache .coverage htmlcov build dist .sync-stamp
+	@rm -rf .pytest_cache .ruff_cache .coverage htmlcov build dist site .cache .sync-stamp
 	@printf 'Cleaned.\n'

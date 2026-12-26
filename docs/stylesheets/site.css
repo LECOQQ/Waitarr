@@ -1,0 +1,294 @@
+/* The look of the project site.
+
+   The colours of the mascot, in a cinema. Dark, the house lights are down
+   and the night is blue; light, it is the foyer, the cream of the
+   popcorn. The blue of the play button means "this opens something", and
+   nothing else. Yellow is the popcorn: the text between quotes. Green is
+   the turtle. Text reaches a contrast of 4.5 on both grounds, in both
+   schemes. */
+
+@font-face { font-family: "Lato"; src: url("../assets/fonts/lato-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Lato"; src: url("../assets/fonts/lato-bold.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
+@font-face { font-family: "Lato"; src: url("../assets/fonts/lato-black.woff2") format("woff2"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "Fira Code"; src: url("../assets/fonts/fira-code-latin-400-normal.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+
+:root {
+  --wt-text: "Lato", system-ui, sans-serif;
+  --wt-title: "Lato", system-ui, sans-serif;
+  --wt-code: "Fira Code", ui-monospace, monospace;
+}
+
+body[data-md-color-scheme="slate"] {
+  --wt-bg: #14161c;
+  --wt-panel: #1d2029;
+  --wt-line: #323744;
+  --wt-fg: #eceef3;
+  --wt-soft: #a6adbb;
+  --wt-accent: #7fb0ff;
+  --wt-string: #f2c14e;
+  --wt-ok: #7cc983;
+  --wt-term: #0c0d11;
+  --wt-glow: rgb(127 176 255 / 0.38);
+}
+
+body[data-md-color-scheme="default"] {
+  --wt-bg: #faf6ec;
+  --wt-panel: #f1ebdb;
+  --wt-line: #ddd4bf;
+  --wt-fg: #20242e;
+  --wt-soft: #575d6b;
+  --wt-accent: #0b4bc4;
+  --wt-string: #7d5600;
+  --wt-ok: #2c6e35;
+  --wt-term: #14161c;
+  --wt-glow: rgb(242 193 78 / 0.45);
+}
+
+body[data-md-color-scheme] {
+  --md-text-font-family: var(--wt-text);
+  --md-code-font-family: var(--wt-code);
+  --md-default-bg-color: var(--wt-bg);
+  --md-default-bg-color--light: color-mix(in srgb, var(--wt-bg) 88%, transparent);
+  --md-default-fg-color: var(--wt-fg);
+  --md-default-fg-color--light: var(--wt-soft);
+  --md-default-fg-color--lighter: var(--wt-soft);
+  --md-default-fg-color--lightest: var(--wt-line);
+  --md-typeset-color: var(--wt-fg);
+  --md-primary-fg-color: var(--wt-accent);
+  --md-accent-fg-color: var(--wt-accent);
+  --md-accent-fg-color--transparent: transparent;
+  --md-typeset-table-color: var(--wt-line);
+  --md-typeset-table-color--light: transparent;
+  --md-code-bg-color: var(--wt-panel);
+  --md-code-fg-color: var(--wt-fg);
+  --md-code-hl-comment-color: var(--wt-soft);
+  --md-code-hl-string-color: var(--wt-string);
+  --md-code-hl-function-color: var(--wt-fg);
+  --md-code-hl-keyword-color: var(--wt-fg);
+  --md-code-hl-constant-color: var(--wt-fg);
+  --md-code-hl-name-color: var(--wt-fg);
+  --md-code-hl-number-color: var(--wt-fg);
+  --md-code-hl-operator-color: var(--wt-soft);
+  --md-code-hl-variable-color: var(--wt-fg);
+  --md-code-hl-special-color: var(--wt-soft);
+  background-color: var(--wt-bg);
+}
+
+/* Titles and links */
+.md-typeset :is(h1, h2, h3), .md-header__title {
+  font-family: var(--wt-title);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.md-typeset h1 { font-size: 2.1em; line-height: 1.2; margin-bottom: 0.7em; }
+.md-typeset h2 { font-size: 1.35em; margin-top: 2.4em; }
+.md-typeset :is(p, li) { text-wrap: pretty; }
+.md-typeset a, .md-typeset a:is(:hover, :focus) { color: var(--wt-accent); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.md-typeset a:is(:hover, :focus) { text-decoration-thickness: 2px; }
+.md-typeset a code { color: inherit; }
+
+/* The bar keeps the name of the project; the theme would swap it for the
+   title of the page once that one has scrolled away. */
+.md-header .md-header__topic:first-child { z-index: 0; opacity: 1; pointer-events: auto; transform: none; transition: none; }
+.md-header .md-header__topic + .md-header__topic { display: none; }
+
+/* Header. On a wide screen it follows the columns of the page: the name
+   over the menu, the search over the text, the rest at the right end. */
+.md-header { border-bottom: 1px solid var(--wt-line); box-shadow: none !important; }
+.md-header__button.md-logo { padding: 0; }
+.md-header__button.md-logo img { height: 2.1rem; }
+.md-search__button { border: 1px solid var(--wt-line); border-radius: 0.5rem; background-color: var(--wt-panel) !important; }
+.md-search__button:is(:hover, :focus-visible) { border-color: var(--wt-soft); }
+@media (min-width: 76.25em) {
+  .md-header__inner { height: 2.8rem; }
+  .md-header__button.md-logo { margin: 0 0 0 1rem; }
+  .md-header__title { flex: 0 0 9.6rem; margin: 0 0 0 0.5rem; }
+  .md-search { flex: 0 1 17rem; margin-right: auto; }
+  .md-search__button { width: 100%; height: 1.7rem; }
+  .md-header__inner > .md-search { order: 1; }
+  .md-header__inner > .wt-lang { order: 2; }
+  .md-header__inner > [data-md-component="palette"] { order: 3; }
+  .md-header__inner > .md-header__source { order: 4; }
+}
+
+/* GitHub: its mark, then version, stars and forks on one line. The name
+   of the repository shows until GitHub has answered. */
+.md-header__source { width: auto; max-width: none; margin: 0 0.6rem 0 0.4rem !important; }
+.md-header .md-source { display: flex; align-items: center; color: var(--wt-soft); }
+.md-header .md-source:hover { color: var(--wt-fg); opacity: 1; }
+.md-header .md-source__icon { width: auto; height: auto; }
+.md-header .md-source__icon svg { width: 1rem; height: 1rem; margin: 0 !important; }
+.md-header .md-source__repository { max-width: none; margin: 0 0 0 0.5rem !important; padding: 0 !important; font-size: 0.65rem; }
+.md-header .md-source__repository--active { font-size: 0; }
+.md-header .md-source__facts { gap: 0.6rem; margin: 0; font-size: 0.65rem; opacity: 1; }
+.md-header .md-source__fact { display: inline-flex; align-items: center; gap: 0.2rem; }
+.md-header .md-source__fact::before { margin: 0; }
+
+/* EN / FR */
+.wt-lang {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0 0.6rem;
+  color: var(--wt-soft);
+  font-family: var(--wt-title);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.wt-lang [aria-current] { color: var(--wt-fg); }
+.wt-lang a { padding: 0.5rem 0; }
+.wt-lang a:is(:hover, :focus-visible) { color: var(--wt-accent); }
+
+/* Menu: a rule beside the open page, no filled pill */
+.md-nav--primary .md-nav__link { color: var(--wt-soft); }
+.md-nav--primary .md-nav__link:is(:hover, .md-nav__link--active) { color: var(--wt-fg); }
+.md-nav__link--active, .md-nav__item .md-nav__link--active {
+  background: none;
+  border-radius: 0;
+  box-shadow: inset 2px 0 0 var(--wt-accent);
+  color: var(--wt-fg);
+  font-weight: 600;
+}
+
+/* Capitals for the labels, and for nothing else. */
+.md-nav--primary .md-nav__item--nested > .md-nav__link,
+.md-nav--secondary > .md-nav__title,
+.md-typeset table:not([class]) th {
+  color: var(--wt-soft);
+  font-family: var(--wt-title);
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* What you type is a panel; what Waitarr answers is a terminal */
+.md-typeset .highlight pre > code { border-radius: 0.6rem; }
+.md-typeset :is(.language-bash, .language-yaml).highlight pre > code { box-shadow: inset 0 0 0 1px var(--wt-line); }
+.md-typeset .language-text.highlight pre > code {
+  background: var(--wt-term);
+  box-shadow: inset 0 0 0 1px var(--wt-line);
+  color: #eceef3;
+  white-space: pre-wrap; /* a line of the log is long, and read whole */
+}
+.md-typeset .language-text.highlight .md-code__nav { display: none; }
+.md-code__nav { margin: 0.15rem; background-color: var(--wt-panel) !important; }
+.md-code__button { color: var(--wt-soft); }
+.md-typeset :not(pre) > code { border-radius: 0.3rem; box-shadow: none; }
+
+/* A table is as wide as the text around it, and as large */
+.md-typeset__scrollwrap { margin: 1.2em 0; }
+.md-typeset__table { display: block; padding: 0; }
+.md-typeset table:not([class]) { display: table; width: 100%; border: 0; border-radius: 0; font-size: 1em; }
+.md-typeset table:not([class]) :is(th, td) { padding: 0.65em 1.5em 0.65em 0; vertical-align: baseline; }
+.md-typeset table:not([class]) :is(th, td):last-child { padding-right: 0; }
+.md-typeset table:not([class]) :is(th, td):first-child { text-align: left !important; } /* on the edge of the text */
+.md-typeset table:not([class]) th { border-bottom: 1px solid var(--wt-line); }
+@media (min-width: 45em) { .md-typeset td code { white-space: nowrap; } } /* an option stays whole */
+.md-typeset th code { text-transform: none; } /* a file name keeps its case */
+
+/* Four columns, as in the reference: the last one explains the other three,
+   and takes the whole line under them. */
+.md-typeset table:not([class]):has(th:nth-child(4)) tr { display: grid; grid-template-columns: 9rem 9rem minmax(0, 1fr); }
+.md-typeset table:not([class]):has(th:nth-child(4)) td:nth-child(4) { grid-column: 1 / -1; padding-top: 0; border-top: 0; }
+.md-typeset table:not([class]):has(th:nth-child(4)) th:nth-child(4) { position: absolute; clip-path: inset(50%); } /* still read aloud */
+@media (max-width: 44.9em) {
+  .md-typeset table:not([class]):has(th:nth-child(4)) tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .md-typeset table:not([class]):has(th:nth-child(4)) td code { overflow-wrap: anywhere; }
+}
+
+/* What the page says back: a command copied, the way up */
+.md-dialog, [dir="ltr"] .md-dialog {
+  right: auto;
+  left: 50%;
+  bottom: 1.6rem;
+  min-width: 0;
+  padding: 0.5rem 0.9rem 0.5rem 0.7rem;
+  background-color: var(--wt-panel);
+  border: 1px solid var(--wt-line);
+  border-radius: 0.6rem;
+  box-shadow: 0 0.4rem 1.4rem rgb(0 0 0 / 0.22);
+  transform: translate(-50%, 0.6rem);
+}
+.md-dialog--active, [dir="ltr"] .md-dialog--active { transform: translate(-50%, 0); }
+.md-dialog__inner { display: flex; align-items: center; gap: 0.45rem; color: var(--wt-fg); font-weight: 600; }
+.md-dialog__inner::before {
+  width: 0.45rem;
+  height: 0.22rem;
+  margin: -0.12rem 0.1rem 0 0;
+  border: solid var(--wt-ok);
+  border-width: 0 0 2px 2px;
+  content: "";
+  transform: rotate(-45deg);
+}
+[dir="ltr"] .md-top {
+  right: 1.2rem;
+  bottom: 1.2rem;
+  margin: 0;
+  padding: 0.55rem;
+  border: 1px solid var(--wt-line);
+  background-color: var(--wt-panel);
+  box-shadow: none;
+  color: var(--wt-soft);
+  font-size: 0;
+  gap: 0;
+  transform: none;
+}
+[dir="ltr"] .md-top[hidden] { transform: translateY(0.2rem); }
+.md-top:is(:hover, :focus-visible) { background-color: var(--wt-panel); border-color: var(--wt-soft); color: var(--wt-fg); }
+
+/* Footer: what it is, where to go, the small print. On a wide screen the
+   three sit under the menu, the text and the contents of the page. */
+.wt-footer { margin-top: 3rem; border-top: 1px solid var(--wt-line); background: none; color: var(--wt-soft); font-size: 0.7rem; line-height: 1.5; }
+.wt-footer__inner { display: grid; gap: 1.6rem 2rem; padding: 1.8rem 0.8rem 1.4rem; }
+.wt-footer p, .wt-footer ul { margin: 0; padding: 0; list-style: none; }
+.wt-footer strong { display: block; margin-bottom: 0.4rem; color: var(--wt-fg); font-family: var(--wt-title); font-weight: 600; }
+.wt-footer__name { max-width: 16rem; }
+.wt-footer__name strong { font-size: 0.85rem; }
+.wt-footer__links { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.4rem, 1fr)); gap: 1.4rem; }
+.wt-footer a { display: inline-block; padding: 0.15rem 0; }
+.wt-footer a:is(:hover, :focus-visible) { color: var(--wt-accent); text-decoration: underline; text-underline-offset: 0.2em; }
+.wt-footer__legal { padding-right: 3rem !important; font-size: 0.62rem; } /* clear of the round button */
+.wt-footer__legal a { display: inline; padding: 0; text-decoration: underline; text-underline-offset: 0.2em; }
+@media (min-width: 45em) {
+  .wt-footer__inner { grid-template-columns: 11rem minmax(0, 1fr); }
+  .wt-footer__links { display: flex; justify-content: center; gap: 3rem; }
+  .wt-footer__legal { grid-column: 1 / -1; }
+}
+@media (min-width: 76.25em) {
+  .wt-footer__inner { grid-template-columns: 10.3rem minmax(0, 1fr) 10.3rem; padding-inline: 1rem; }
+  .wt-footer__legal { grid-column: auto; padding: 0.15rem 0 0 !important; }
+  .wt-footer__legal span { display: block; margin-bottom: 0.3rem; }
+}
+
+/* Home: the mascot sits beside the promise, in the only light on */
+.wt-home h1 {
+  max-width: 12em;
+  margin: 0 0 0.55em;
+  font-size: 2.9em;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+}
+.wt-home h1 + p { max-width: 34em; color: var(--wt-soft); font-size: 1.12em; }
+.wt-home .wt-mascot {
+  float: right;
+  width: 11rem;
+  height: auto;
+  margin: -0.6rem 0 0.5rem 1.5rem;
+  filter: drop-shadow(0 0 1.6rem var(--wt-glow));
+}
+.wt-home h1 .headerlink { display: none; } /* it would open an empty line */
+@media (max-width: 44.9em) {
+  .md-code__nav { display: none; } /* it would cover the command */
+  .wt-home h1 { font-size: 2.1em; }
+  .wt-home .wt-mascot { width: 6.2rem; margin: 0 0 0.4rem 0.8rem; }
+}
+
+/* Diagrams: centred, and drawn in the scheme the reader chose, not the
+   system one. */
+.md-typeset img[src$=".svg"] { display: block; margin: 1.8em auto; }
+body[data-md-color-scheme="default"] .md-typeset img[src$=".svg"] { color-scheme: light; }
+body[data-md-color-scheme="slate"] .md-typeset img[src$=".svg"] { color-scheme: dark; }

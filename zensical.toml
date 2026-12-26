@@ -1,0 +1,87 @@
+# The project site, rendered from docs/ by Zensical: `make site`.
+# docs/ stays the only source, and every page still reads on GitHub.
+
+[project]
+site_name = "Waitarr"
+site_url = "https://lecoqq.github.io/Waitarr/"
+site_description = "Throttles qBittorrent while Jellyfin plays, so films stop stuttering on a Raspberry Pi, a USB drive or a small NAS."
+repo_url = "https://github.com/LECOQQ/Waitarr"
+repo_name = "LECOQQ/Waitarr"
+
+# Written for people who work on Waitarr: they read the repository, and
+# some of these pages link to files outside docs/. The reference names a
+# decision record by its address on GitHub, for the same reason.
+exclude_docs = """
+/ARCHITECTURE.md
+/DEVELOPMENT.md
+/adr/
+"""
+
+nav = [
+  { "Home" = "index.md" },
+  { "Guides" = [
+    { "Jellyfin stutters" = "guides/jellyfin-stutters.md" },
+    { "Throttle qBittorrent" = "guides/throttle-qbittorrent.md" },
+    { "One disk, two readers" = "guides/one-disk-two-readers.md" },
+  ] },
+  { "Reference" = [
+    { "Configuration" = "CONFIGURATION.md" },
+    { "Compatibility" = "COMPATIBILITY.md" },
+  ] },
+  # Shown on the French pages only (overrides/partials/nav.html).
+  { "Français" = [
+    { "Accueil" = "fr/index.md" },
+    { "Guides" = [
+      { "Jellyfin saccade" = "fr/guides/jellyfin-saccade.md" },
+      { "Brider qBittorrent" = "fr/guides/brider-qbittorrent.md" },
+      { "Un disque, deux lecteurs" = "fr/guides/un-disque-deux-lecteurs.md" },
+    ] },
+    { "Référence" = [
+      { "Configuration" = "fr/configuration.md" },
+      { "Compatibilité" = "fr/compatibilite.md" },
+    ] },
+  ] },
+]
+
+extra_css = ["stylesheets/site.css"]
+
+# Shows the EN / FR switch (overrides/partials/alternate.html).
+[project.extra]
+alternate = true
+
+[project.theme]
+logo = "assets/site-logo.webp"
+favicon = "assets/site-favicon.png"
+icon.repo = "fontawesome/brands/github"
+font = false
+language = "en"
+# The home page, and the partials that follow the language of a page,
+# which Zensical sets per site: its texts and its menu.
+custom_dir = "overrides"
+features = [
+  "content.code.copy",
+  "navigation.expand",
+  "navigation.top",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+# Naming any extension drops the default set, so the ones docs/ needs
+# are all here.
+[project.markdown_extensions]
+attr_list = {}
+"pymdownx.highlight" = { pygments_lang_class = true }
+"pymdownx.superfences" = {}
+# The anchors GitHub gives the same headings ("🐳 Compose-only setup" is
+# `#-compose-only-setup`), so one link works in both places.
+toc = { permalink = true, slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } } }

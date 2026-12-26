@@ -1,4 +1,10 @@
-# 🧩 Compatibility
+---
+title: "Jellyfin and qBittorrent versions tested with Waitarr"
+description: "The Jellyfin, qBittorrent and Python versions Waitarr was exercised against, how each was tested, and what happens on a newer one."
+translation: fr/compatibilite/
+---
+
+# Compatibility
 
 Waitarr checks each service's version at startup and says clearly when
 it is outside this matrix. It keeps running: an untested version is not
@@ -22,7 +28,7 @@ assumed broken, only unverified.
   a warning in capitals.
 
 What was probed on Jellyfin 12.2.0 for the tasks is in
-[ADR 0013](adr/0013-suspend-jellyfin-tasks.md), *Facts probed*. The
+[ADR 0013](https://github.com/LECOQQ/Waitarr/blob/main/docs/adr/0013-suspend-jellyfin-tasks.md), *Facts probed*. The
 `make test-live` check reads `/ScheduledTasks` and the four default keys
 (`GET` only). The stop and the start are exercised by hand and against a
 fake server, never against a real library in CI.
