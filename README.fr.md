@@ -1,4 +1,4 @@
-<!-- translates: README.md 42f9fba62d52 -->
+<!-- translates: README.md 1950dd1933c6 -->
 <p align="center">
   <img src="docs/assets/waitarr-logo.png" alt="Logo Waitarr : une tortue dessinée dans un fauteuil de cinéma, avec du pop-corn, devant un bouton lecture" width="200">
 </p>
@@ -59,6 +59,8 @@ services:
       WAITARR_QBIT_INSTANCES: main # plusieurs : main,seedbox
       WAITARR_MAIN_URL: http://qbittorrent:8080
       WAITARR_MAIN_PASSWORD: ${WAITARR_MAIN_PASSWORD}
+      WAITARR_THROTTLE_DOWNLOAD: 1KiB # par seconde ; sans ces deux lignes, les
+      WAITARR_THROTTLE_UPLOAD: 1KiB # limites alternatives de qBittorrent
     volumes:
       - waitarr-data:/data
     ports:
