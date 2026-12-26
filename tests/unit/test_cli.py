@@ -113,6 +113,24 @@ def test_check_fails_on_a_version_it_cannot_read(wiring, monkeypatch):
     assert result.exit_code == 1
 
 
+MARKS = {
+    Verdict.TESTED: "OK  ",
+    Verdict.SAME_SERIES: "OK  ",
+    Verdict.ASSUMED: "WARN",
+    Verdict.UNSUPPORTED: "WARN",
+    Verdict.UNKNOWN: "FAIL",
+}
+
+
+@pytest.mark.parametrize("verdict", list(Verdict))
+def test_check_has_a_mark_for_every_verdict(wiring, monkeypatch, verdict):
+    monkeypatch.setattr(
+        cli, "assess", lambda kind, version: Assessment(verdict, "judged")
+    )
+    result = wiring.run("check")
+    assert f"[{MARKS[verdict]}] main: judged" in result.output.splitlines()
+
+
 def test_check_assesses_each_service_by_its_configured_type(
     wiring, monkeypatch
 ):
