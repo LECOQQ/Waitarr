@@ -33,7 +33,7 @@ class Support:
 
 
 MATRIX: dict[str, Support] = {
-    "jellyfin": Support("Jellyfin", "12.2.0", ("12.2.0",)),
+    "jellyfin": Support("Jellyfin", "12.2.0", ("12.2.0", "12.3.0", "12.4.0")),
     "qbittorrent": Support(
         "qBittorrent", "5.1.0", ("5.1.0", "5.1.4", "5.2.4", "5.3.0", "5.3.1")
     ),

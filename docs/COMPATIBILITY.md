@@ -16,6 +16,7 @@ assumed broken, only unverified.
 | --- | --- | --- | --- |
 | Jellyfin | 12.2.0 | 12.2.0 | Read-only, against a real server (production, observation mode) |
 | Jellyfin | 12.2.0 | 12.2.0 | Scheduled tasks stopped and started by hand, against a disposable container (2026-10-30) |
+| Jellyfin | 12.2.0 | 12.4.0, 12.3.0 | `make test-live`, a declared playback, and scheduled tasks stopped and started by hand, against the disposable containers below, amd64 |
 | qBittorrent | 5.1.0 | 5.1.0 (Web API 2.11.4) | Read-only, against two real instances (production, observation mode) |
 | qBittorrent | 5.1.0 | 5.3.1 (Web API 2.16.2) | Read and write, `make test-docker` (default image), disposable `linuxserver/qbittorrent` container, amd64 |
 | qBittorrent | 5.1.0 | 5.3.0 (Web API 2.16.2), 5.2.4 (Web API 2.15.1), 5.1.4 and 5.1.0 (Web API 2.11.4) | Read and write, `make test-docker` with the images below, amd64 |
@@ -31,10 +32,11 @@ assumed broken, only unverified.
   a warning in capitals.
 
 What was probed on Jellyfin 12.2.0 for the tasks is in
-[ADR 0013](https://github.com/LECOQQ/Waitarr/blob/main/docs/adr/0013-suspend-jellyfin-tasks.md), *Facts probed*. The
-`make test-live` check reads `/ScheduledTasks` and the four default keys
-(`GET` only). The stop and the start are exercised by hand and against a
-fake server, never against a real library in CI.
+[ADR 0013](https://github.com/LECOQQ/Waitarr/blob/main/docs/adr/0013-suspend-jellyfin-tasks.md), *Facts probed*;
+12.3.0 and 12.4.0 behaved the same. The `make test-live` check reads
+`/ScheduledTasks` and the four default keys (`GET` only). The stop and the
+start are exercised by hand and against a fake server, never against a real
+library in CI.
 
 Jellyfin's `/Sessions`, `/System/Info/Public`, `/Library/VirtualFolders`
 and `/ScheduledTasks` endpoints (read), and `DELETE` and `POST`
@@ -61,6 +63,13 @@ other versions ran on these:
   `linuxserver/qbittorrent:5.1.4@sha256:c9990949e968e99333f47f49da7d16e81ba6e1469c8c46807a65b984c9e8b6ff`
 - 5.1.0, 2026-10-27:
   `linuxserver/qbittorrent:5.1.0@sha256:ca6325989299ff807ab94c9505c138b6cadfe8a77c4ef14c5690094cbbe40d7d`
+
+And Jellyfin on these, on 2026-12-26:
+
+- 12.4.0:
+  `jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771`
+- 12.3.0:
+  `jellyfin/jellyfin:12.3@sha256:2038fe038ab3876a80f6e7b7e0aef6607b032c7dc0c9b3ad3296d0b2eba3bbb5`
 
 The source of truth for the startup check is
 `src/waitarr/compatibility.py`. Add a version there only after it was
