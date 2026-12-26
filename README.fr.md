@@ -1,4 +1,4 @@
-<!-- translates: README.md e35f68840e2c -->
+<!-- translates: README.md 42f9fba62d52 -->
 <p align="center">
   <img src="docs/assets/waitarr-logo.png" alt="Logo Waitarr : une tortue dessinée dans un fauteuil de cinéma, avec du pop-corn, devant un bouton lecture" width="200">
 </p>
@@ -16,8 +16,13 @@
 
 🍿 **Jellyfin et les torrents sur un Raspberry Pi, sans saccades.**
 
-Mon NAS est un Raspberry Pi avec des disques USB d'occasion ; Waitarr fait
-en sorte que personne ne s'en aperçoive.
+Quand un film démarre dans Jellyfin, Waitarr bride qBittorrent. Après le
+générique, il lui rend son débit. Mon NAS est un Raspberry Pi avec des disques
+USB d'occasion ; Waitarr fait en sorte que personne ne s'en aperçoive.
+
+📖 Les guides sont sur [le site du projet](https://lecoqq.github.io/Waitarr/fr/) :
+[disque ou réseau ?](https://lecoqq.github.io/Waitarr/fr/guides/jellyfin-saccade/),
+[pourquoi un disque USB ne sert pas deux lecteurs](https://lecoqq.github.io/Waitarr/fr/guides/un-disque-deux-lecteurs/).
 
 <p align="center">
   <img src="docs/assets/waitarr-how-it-works.svg" alt="Un film démarre dans Jellyfin ; Waitarr, sur un Raspberry Pi, ralentit qBittorrent sans couper le partage, puis rétablit le débit exactement comme avant trois minutes après l'arrêt du film." width="800">

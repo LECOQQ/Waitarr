@@ -1,0 +1,8 @@
+{#- The home page: the mascot beside the title, the rest from docs/. -#}
+{% extends "main.html" %}
+{% block content %}
+  <div class="wt-home">
+    <img class="wt-mascot" src="{{ 'assets/site-mascot.webp' | url }}" alt="" width="560" height="552">
+    {{ super() }}
+  </div>
+{% endblock %}

@@ -1,4 +1,10 @@
-# ⚙️ Configuration
+---
+title: "Every Waitarr setting: variables, TOML file, defaults"
+description: "The reference of Waitarr's configuration: Compose variables, the TOML file, throttle values, ignored users and libraries, the webhook, the health endpoint."
+translation: fr/configuration/
+---
+
+# Configuration
 
 Waitarr reads environment variables, then a TOML file, then defaults
 (see [Precedence](#-precedence)). The common case (one Jellyfin, one or
@@ -54,7 +60,7 @@ per second.
 | Key | Default | Variable | Meaning |
 | --- | --- | --- | --- |
 | `strategy` | `"global"` | | The only strategy: throttle every target while anything counted plays. |
-| `release_after` | `"3m"` | `WAITARR_RELEASE_AFTER` | Delay after the last counted playback before giving the speed back. Raise it (`"10m"`) if choosing the next film often takes longer: Jellyfin does not report browsing ([ADR 0014](adr/0014-no-anticipation-from-sessions.md)). |
+| `release_after` | `"3m"` | `WAITARR_RELEASE_AFTER` | Delay after the last counted playback before giving the speed back. Raise it (`"10m"`) if choosing the next film often takes longer: Jellyfin does not report browsing ([ADR 0014](https://github.com/LECOQQ/Waitarr/blob/main/docs/adr/0014-no-anticipation-from-sessions.md)). |
 | `users` | `[]` | `WAITARR_USERS` | Only these Jellyfin users count. Empty: everyone. |
 | `ignore_users` | `[]` | `WAITARR_IGNORE_USERS` | These users never count. |
 | `ignore_devices` | `[]` | `WAITARR_IGNORE_DEVICES` | Sessions on these devices never count. |
@@ -91,7 +97,7 @@ playback, and the usual release delay follows.
 
 Names compare case-insensitively. A session without a user name (or
 library) is excluded by an allow-list and kept by an ignore-list. The choice is
-explained in [ADR 0007](adr/0007-playback-filter.md).
+explained in [ADR 0007](https://github.com/LECOQQ/Waitarr/blob/main/docs/adr/0007-playback-filter.md).
 
 ## 🐢 `[throttle]`
 
@@ -126,8 +132,8 @@ status code alone).
 left to give back). A task shows `stopping` or `starting` (a write that may
 not have landed), `held`, and `yielded` (a human's decision, left alone). In
 observation mode, `would-engage` (target) and `would-hold` (task) stand for
-what the write would have done. The cases are in [ADR 0003](adr/0003-ownership-state-machine.md) for targets
-and [ADR 0013](adr/0013-suspend-jellyfin-tasks.md) for tasks.
+what the write would have done. The cases are in [ADR 0003](https://github.com/LECOQQ/Waitarr/blob/main/docs/adr/0003-ownership-state-machine.md) for targets
+and [ADR 0013](https://github.com/LECOQQ/Waitarr/blob/main/docs/adr/0013-suspend-jellyfin-tasks.md) for tasks.
 
 Who watches what (user, title, device, client) and the versions of Waitarr
 and of the services are part of the body only for a request that carries
@@ -140,7 +146,7 @@ For the webhook, install Jellyfin's *Webhook* plugin and add a *Generic*
 destination to `http://<waitarr>:8778/hooks/jellyfin`, on *Playback
 Start* and *Playback Stop*. With `WAITARR_WEBHOOK_TOKEN` set, send it
 as the `X-Waitarr-Token` header or `?token=`. The body is ignored: the
-webhook only wakes the loop ([ADR 0010](adr/0010-polling-first-webhook-as-nudge.md)).
+webhook only wakes the loop ([ADR 0010](https://github.com/LECOQQ/Waitarr/blob/main/docs/adr/0010-polling-first-webhook-as-nudge.md)).
 
 With the webhook on, Waitarr checks at startup that the plugin is active and,
 once per run, logs a warning when a playback found by polling had no webhook
@@ -197,7 +203,7 @@ With `suspend_tasks = false`, nothing is stopped; the listed tasks seen
 running during the hold are still logged. The API key must belong to an
 administrator: every task route answers 403 to a user token.
 
-The yielding rule ([ADR 0013](adr/0013-suspend-jellyfin-tasks.md)): a
+The yielding rule ([ADR 0013](https://github.com/LECOQQ/Waitarr/blob/main/docs/adr/0013-suspend-jellyfin-tasks.md)): a
 task Waitarr stopped and found running again was started by a person, and
 stays running. If a key leaves `tasks`, or `suspend_tasks` turns `false`,
 while Waitarr owns the task, it is still started again when the hold
@@ -211,7 +217,7 @@ mode nothing is written; the log says `[observe] would stop task ...`.
 If Jellyfin's tasks cannot be read, no task changes and the throttling goes
 on; the reason shows under `task_errors` in `GET /healthz`, which stays
 unchanged otherwise. The state file is schema 2 (`tasks` per source); an
-older Waitarr refuses it ([ADR 0013](adr/0013-suspend-jellyfin-tasks.md)).
+older Waitarr refuses it ([ADR 0013](https://github.com/LECOQQ/Waitarr/blob/main/docs/adr/0013-suspend-jellyfin-tasks.md)).
 
 ## 🧲 `[[targets]]`
 

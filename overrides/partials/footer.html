@@ -1,0 +1,49 @@
+{#-
+  What the menu does not hold: where the project lives, where to ask, how
+  to take part. In the language of the page.
+-#}
+{% set french = page and page.meta and page.meta.lang == "fr" %}
+{% set repo = config.repo_url %}
+{% if french %}
+  {% set promise = "🍿 Jellyfin et les torrents sur un Raspberry Pi, sans saccades." %}
+  {% set columns = [
+    ["Projet", [["Code source", repo], ["Versions", repo ~ "/releases"], ["Issues", repo ~ "/issues"], ["Image Docker", repo ~ "/pkgs/container/waitarr"]]],
+    ["Aide", [["Poser une question", repo ~ "/discussions/categories/q-a"], ["Signaler un bug", repo ~ "/issues/new?template=bug.yml"], ["Signaler une faille", repo ~ "/security/policy"]]],
+    ["Contribuer", [["Guide du contributeur", repo ~ "/blob/main/CONTRIBUTING.md"], ["Proposer une idée", repo ~ "/issues/new?template=idea.yml"]]],
+  ] %}
+  {% set legal = ["Licence MIT.", "Projet indépendant de Jellyfin et de qBittorrent."] %}
+  {% set made = "Site généré par" %}
+{% else %}
+  {% set promise = "🍿 Jellyfin and torrents on a Raspberry Pi, without the stutter." %}
+  {% set columns = [
+    ["Project", [["Source code", repo], ["Releases", repo ~ "/releases"], ["Issues", repo ~ "/issues"], ["Docker image", repo ~ "/pkgs/container/waitarr"]]],
+    ["Help", [["Ask a question", repo ~ "/discussions/categories/q-a"], ["Report a bug", repo ~ "/issues/new?template=bug.yml"], ["Report a vulnerability", repo ~ "/security/policy"]]],
+    ["Contribute", [["Contributor guide", repo ~ "/blob/main/CONTRIBUTING.md"], ["Suggest an idea", repo ~ "/issues/new?template=idea.yml"]]],
+  ] %}
+  {% set legal = ["MIT License.", "Not affiliated with Jellyfin or qBittorrent."] %}
+  {% set made = "Made with" %}
+{% endif %}
+<footer class="md-footer wt-footer">
+  <div class="wt-footer__inner md-grid">
+    <div class="wt-footer__name">
+      <strong>{{ config.site_name }}</strong>
+      <p>{{ promise }}</p>
+    </div>
+    <nav class="wt-footer__links" aria-label="{{ lang.t('footer') }}">
+      {% for column in columns %}
+        <div>
+          <strong>{{ column[0] }}</strong>
+          <ul>
+            {% for link in column[1] %}
+              <li><a href="{{ link[1] }}">{{ link[0] }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endfor %}
+    </nav>
+    <p class="wt-footer__legal">
+      {% for sentence in legal %}<span>{{ sentence }}</span> {% endfor %}
+      <span>{{ made }} <a href="https://zensical.org/">Zensical</a>.</span>
+    </p>
+  </div>
+</footer>
