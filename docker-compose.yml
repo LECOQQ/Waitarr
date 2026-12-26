@@ -17,6 +17,10 @@ services:
       WAITARR_QBIT_INSTANCES: main
       WAITARR_MAIN_URL: http://qbittorrent:8080
       WAITARR_MAIN_PASSWORD: ${WAITARR_MAIN_PASSWORD:?set it in .env}
+      # The speed left to the torrents during a playback, per second. Never
+      # 0: qBittorrent reads it as unlimited.
+      WAITARR_THROTTLE_DOWNLOAD: 1KiB
+      WAITARR_THROTTLE_UPLOAD: 1KiB
       # Optional; left empty, the default applies:
       WAITARR_LOG_LEVEL: ${WAITARR_LOG_LEVEL:-}
       WAITARR_POLL_INTERVAL: ${WAITARR_POLL_INTERVAL:-}
