@@ -15,10 +15,10 @@ PLATFORMS ?= linux/amd64,linux/arm64
 
 # The steps of check and check-fast, in named lists.
 CHECK_FAST_TARGETS := lint test
-CHECK_TARGETS := sync lint test check-versions check-docs check-translation check-ai check-agents
+CHECK_TARGETS := sync lint test check-versions check-docs check-translation check-ai check-agents check-secrets
 
 .PHONY: help doctor info install hooks-install sync run format format-check typecheck lint test \
-	test-docker check check-fast check-versions check-docs check-translation check-ai check-agents secrets sast \
+	test-docker check check-fast check-versions check-docs check-translation check-ai check-agents check-secrets secrets sast \
 	deps-audit vulns social-preview site site-serve check-image image image-multiarch ci \
 	ci-entrypoint clean lock deps-outdated deps-outdated-all deps-update check-version image-scan agents-init
 
@@ -151,14 +151,19 @@ secrets: ## qa: Scan for committed credentials with gitleaks (GITLEAKS_SCOPE=dir
 	esac
 	@if command -v gitleaks >/dev/null 2>&1; then \
 		gitleaks detect --source . $(GITLEAKS_SOURCE_FLAGS) \
-			-c .gitleaks.toml --no-banner --redact; \
+			-c .gitleaks.toml --no-banner --redact --verbose; \
 	elif command -v docker >/dev/null 2>&1; then \
 		docker run --rm -v "$(CURDIR):/repo" -w /repo $(GITLEAKS_IMAGE) \
 			detect --source . $(GITLEAKS_SOURCE_FLAGS) \
-			-c /repo/.gitleaks.toml --no-banner --redact; \
+			-c /repo/.gitleaks.toml --no-banner --redact --verbose; \
 	else \
 		printf 'MISSING: gitleaks. Install it or provide Docker.\n' >&2; exit 1; \
 	fi
+
+# The commits rather than the folder: a real `.env` that git ignores is no
+# leak, and CI reads every commit, so a later fix does not clear an earlier one.
+check-secrets: ## qa: Verify no commit of this branch carries a credential (gitleaks, else Docker)
+	@$(MAKE) secrets GITLEAKS_SCOPE=git GITLEAKS_SOURCE_FLAGS=--log-opts=HEAD
 
 deps-audit: sync ## qa: Audit dependencies for known vulnerabilities with pip-audit (needs network)
 	@$(PY) pip-audit
@@ -199,7 +204,7 @@ vulns: image ## qa: Scan poetry.lock and the built image with osv-scanner (needs
 check-fast: sync ## qa: Fast checkpoint: lint, types and hermetic tests
 	@$(MAKE) $(CHECK_FAST_TARGETS)
 
-check: ## qa: Run every required check (no Docker) -- the push/PR gate
+check: ## qa: Run every required check (Docker only without gitleaks) -- the push/PR gate
 	@$(MAKE) $(CHECK_TARGETS)
 
 social-preview: ## dev: Render docs/assets/social-preview.png from the logo (needs ImageMagick with Pango)
