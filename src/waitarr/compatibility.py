@@ -1,7 +1,8 @@
 """The compatibility matrix, checked against each service at startup.
 
 Mirrors docs/COMPATIBILITY.md: a version is *tested* only when it was
-exercised for real; anything newer than the minimum is *assumed*.
+exercised for real; another release of a tested series is trusted as much,
+and anything else above the minimum is *assumed*.
 """
 
 from __future__ import annotations

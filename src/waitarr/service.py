@@ -142,7 +142,7 @@ class Service:
         return 0 if restored else 1
 
     def _announce(self, versions: Mapping[str, ServiceVersion | None]) -> None:
-        """Log the startup block, then a warning per untested version."""
+        """Log the startup block, then what the matrix warns about."""
         port = self._http.port if self._http is not None else None
         for line in startup_block(
             self._config,
