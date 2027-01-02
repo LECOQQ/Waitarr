@@ -1645,14 +1645,14 @@ files = [
 
 [[package]]
 name = "qbit-ops"
-version = "0.8.0"
+version = "0.9.0"
 description = "Bulk torrent and tracker operations for qBittorrent, from a CLI or a TUI, showing exactly what a change will touch before it touches anything."
 optional = false
 python-versions = "<4.0,>=3.12"
 groups = ["main"]
 files = [
-    {file = "qbit_ops-0.8.0-py3-none-any.whl", hash = "sha256:b44bf96460fbffd92cef7d450d7a957c7fc62089e7e2e8d202286606d1690087"},
-    {file = "qbit_ops-0.8.0.tar.gz", hash = "sha256:813c54cfd3870ccfd39e7f34cb8347eee67420159e7ba98335e37d4837e4a665"},
+    {file = "qbit_ops-0.9.0-py3-none-any.whl", hash = "sha256:139833fac8308bcead870fd8888e279418f2339376ad13f29cc715c53464aade"},
+    {file = "qbit_ops-0.9.0.tar.gz", hash = "sha256:a79838cf05d765aee62c45f4c62401ee2a3eaf7d549665641cae57f647ec4fd8"},
 ]
 
 [package.dependencies]
@@ -1664,7 +1664,7 @@ rich = ">=15.0.0,<16.0.0"
 typer = "*"
 
 [package.extras]
-mcp = ["mcp (>=1.0)"]
+mcp = ["mcp (>=2.4,<3)"]
 tui = ["textual (>=8.2.8)"]
 
 [[package]]
@@ -1909,14 +1909,14 @@ files = [
 
 [[package]]
 name = "typer"
-version = "0.29.5"
+version = "0.33.0"
 description = "Typer, build great CLIs. Easy to code. Based on Python type hints."
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "typer-0.29.5-py3-none-any.whl", hash = "sha256:4faa8363dddaf3637e17aa3c172ae6d8e036da07cf8956d405e9acaff78d737b"},
-    {file = "typer-0.29.5.tar.gz", hash = "sha256:10a9806f2b03a5579ab2ebce39c5daba9c268b61b1a3e485db040ea0e1342e68"},
+    {file = "typer-0.33.0-py3-none-any.whl", hash = "sha256:d4c1e13f5b76f7f97fd678f7da7fcefa7ec7c30a11e81715b33fbed97491e691"},
+    {file = "typer-0.33.0.tar.gz", hash = "sha256:efef0de082a72f37737f68075b41218c9445c7271b79be0f177a7195e7ffc37b"},
 ]
 
 [package.dependencies]
@@ -1925,6 +1925,7 @@ colorama = {version = "*", markers = "platform_system == \"Windows\""}
 pydantic = ">=2.5.3"
 rich = ">=13.8.0"
 shellingham = ">=1.3.0"
+typing-extensions = {version = ">=4.6.1", markers = "python_version < \"3.13\""}
 
 [[package]]
 name = "typing-extensions"
@@ -2146,4 +2147,4 @@ dev = ["pytest", "setuptools"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.12"
-content-hash = "b1c6db0df9ecf708c00ece7035a86acd9b1c621fdb059b8e7d37078eb577ae8e"
+content-hash = "72ad230a1281f2cf67c238de30870f668b7b9a9a6b38b159beeabe8516032fec"
